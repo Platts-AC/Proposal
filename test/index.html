@@ -1,4 +1,4 @@
-<!-- Changeout Lookup v10.16.00 · 2026-11-27 05:49 | NEW PRICE tag for prices approved in the last 30 days (date + old -> new on tap); furnace note shortened -->
+<!-- Changeout Lookup v10.17.00 · 2026-12-12 07:25 | PRICE PENDING rows (grayed, sort last, blocked from cart/proposal) and cost-free Issue badge, Issues-only toggle, and bell count -->
 <!doctype html>
 <html lang="en" style="overscroll-behavior: none;">
 
@@ -35,7 +35,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>TEST Changeout Lookup v10.16.00</title>
+    <title>TEST Changeout Lookup v10.17.00</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -754,7 +754,7 @@
                     Pricing Beta</h1>
                 <div class="flex flex-wrap items-center gap-1.5 pl-1 mt-1">
                     <span id="navbarVerBadge"
-                        class="bg-blue-600/30 text-blue-300 text-[11px] font-extrabold px-2 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">v10.16.00</span>
+                        class="bg-blue-600/30 text-blue-300 text-[11px] font-extrabold px-2 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">v10.17.00</span>
                     <span id="master-match-counter"
                         class="bg-emerald-900/40 text-emerald-400 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-500/50 tracking-wider">...</span>
                 </div>
@@ -768,7 +768,7 @@
                     title="Audit Flags">
                     <i data-lucide="bell" class="w-4 h-4"></i>
                     <span id="audit-badge"
-                        class="hidden absolute -top-1.5 -right-1.5 bg-rose-500 text-white font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-md animate-pulse">0</span>
+                        class="hidden absolute -top-1.5 -right-1.5 bg-rose-500 text-white font-bold text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center shadow-md animate-pulse">0</span>
                 </button>
                 <!-- Microphone Voice Button -->
                 <button id="voice-btn" onclick="activateVoiceCommand()"
@@ -878,6 +878,21 @@
                         </div>
                     </div>
                     <span class="text-xs font-medium text-slate-300">Include Crossovers</span>
+                </label>
+                <!-- Issues Only: show only systems with a pricing checker Issue note or Price Pending -->
+                <label for="chkIssuesOnly" class="flex items-center gap-1.5 cursor-pointer select-none ml-2"
+                    title="Show only systems with a pricing issue or Price Pending">
+                    <div class="relative">
+                        <input type="checkbox" id="chkIssuesOnly" onchange="toggleIssuesOnly(this.checked)"
+                            class="sr-only peer">
+                        <div
+                            class="w-9 h-5 bg-slate-700 peer-focus:ring-2 peer-focus:ring-amber-500/40 rounded-full peer peer-checked:bg-amber-600 transition-colors">
+                        </div>
+                        <div
+                            class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4">
+                        </div>
+                    </div>
+                    <span class="text-xs font-medium text-amber-300">Issues only</span>
                 </label>
                 <!-- Fast Column Stepper -->
                 <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 px-2 py-1 rounded-lg ml-1">
@@ -1721,7 +1736,7 @@
                                     <span id="page2-version-badge" data-pb-component="header:versionBadge"
                                         class="bg-blue-900/40 border border-blue-500/50 text-blue-400 font-extrabold px-1.5 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] uppercase tracking-widest backdrop-blur-sm"
                                         ondblclick="window.handleConfigVersionBadgeDoubleClick(event)"
-                                        title="Double-click: Diff Mode · Shift+Double-click: Export Configuration">v10.16.00</span>
+                                        title="Double-click: Diff Mode · Shift+Double-click: Export Configuration">v10.17.00</span>
                                     <div id="global-site-badge" data-page2-site-badge="true" data-pb-component="header:siteBadge"
                                         class="hidden items-center bg-blue-900/30 border border-blue-500/50 rounded px-2 py-1 cursor-pointer hover:bg-blue-800/40 transition-colors whitespace-nowrap"
                                         onclick="openSiteSetupModal('badge')">
@@ -3969,6 +3984,32 @@
             return FURNACE_LISTING_AHRIS.has(String(item.ahri || '').trim()) ? '4-ton system; Randy: for 3.5 ton use 4 ton 2 stage / variable speed' : '';
         };
 
+        // Prompts no. 33 Part B & C: PRICE PENDING helper + cost-free checker Issue notes (screen-only, never in proposal/PDF)
+        window.HVAC_ISSUES = {};
+        window.isPricePendingItem = function (item) {
+            if (!item) return false;
+            const raw = item.price;
+            if (raw === '' || raw === null || raw === undefined) return true;
+            const cleaned = String(raw).replace(/[$,\s]/g, '');
+            if (!cleaned) return true;
+            const n = Number(cleaned);
+            return !Number.isFinite(n) || n <= 0;
+        };
+        window.getSystemIssue = function (item) {
+            if (!item) return '';
+            const id = String(item.sourceRow || '').trim();
+            const raw = (id && window.HVAC_ISSUES && window.HVAC_ISSUES[id]) ? String(window.HVAC_ISSUES[id]).trim() : '';
+            if (raw && !/[0-9$%]/.test(raw)) return raw;
+            if (window.isPricePendingItem(item)) return 'Price pending';
+            return '';
+        };
+        window.getApprovedIssueCount = function () {
+            const db = Array.isArray(HVAC_DATABASE) ? HVAC_DATABASE : [];
+            let n = 0;
+            db.forEach(it => { if (window.getSystemIssue(it)) n++; });
+            return n;
+        };
+
         const API_URL = "https://script.google.com/macros/s/AKfycbyUvj3IU3Y-nTyzkj0XDdL3UmkO3YHELtp724v0k1Cb7DIRYGvTuyVyHHFWZT7ZJda6/exec";
 
         document.addEventListener("DOMContentLoaded", () => {
@@ -4028,6 +4069,7 @@
                         FURNACE_LISTING_AHRIS = null;
                         window.applyBookAddonPrices();
                         window.HVAC_PRICE_CHANGES = (result.priceChanges && typeof result.priceChanges === 'object' && !Array.isArray(result.priceChanges)) ? result.priceChanges : {};
+                        window.HVAC_ISSUES = (result.issues && typeof result.issues === 'object' && !Array.isArray(result.issues)) ? result.issues : {};
                         window.HVAC_ALERTS = result.alerts || null;
                         renderGrid();
                         processAuditFlags();
@@ -4744,6 +4786,11 @@
                     if (freshIdx > -1) selectedProposalRows.splice(freshIdx, 1);
                 });
             } else {
+                const targetItem = (typeof HVAC_DATABASE !== 'undefined') ? HVAC_DATABASE[rowIndex] : null;
+                if (typeof window.isPricePendingItem === 'function' && window.isPricePendingItem(targetItem)) {
+                    if (typeof showToast === 'function') showToast('Price pending \u2014 cannot add to cart or proposal until priced.');
+                    return;
+                }
                 selectedProposalRows.push(rowIndex);
                 // JIT Scratchpad Initialization
                 if (!window.systemScratchpads[rowIndex]) {
@@ -6848,7 +6895,7 @@
             return {
                 format: 'platts-proposal-config',
                 schemaVersion: 1,
-                appVersion: 'v10.16.00',
+                appVersion: 'v10.17.00',
                 exportedAt:
                     new Date().toISOString(),
 
@@ -7042,7 +7089,7 @@
             link.href = url;
 
             link.download =
-                `platts_config_v10.16.00_${stamp}.json`;
+                `platts_config_v10.17.00_${stamp}.json`;
 
             document.body.appendChild(link);
 
@@ -15748,7 +15795,9 @@
                 }
 
                 const kLower = String(key).toLowerCase();
-                if ((kLower.includes("price") || kLower.includes("increase") || kLower.includes("decrease")) && displayVal !== "N/A") {
+                if (kLower === "price" && typeof window.isPricePendingItem === 'function' && window.isPricePendingItem(itemObj)) {
+                    displayVal = "PRICE PENDING";
+                } else if ((kLower.includes("price") || kLower.includes("increase") || kLower.includes("decrease")) && displayVal !== "N/A") {
                     let numVal = Number(String(displayVal).replace(/[$,+]/g, ""));
                     if (Number.isFinite(numVal)) {
                         if (kLower === "price" && typeof window.getSystemBasePriceResolution === 'function') {
@@ -15763,6 +15812,7 @@
                 }
 
                 let valColorClass = "text-slate-100";
+                if (kLower === "price" && displayVal === "PRICE PENDING") valColorClass = "text-slate-400 font-bold uppercase tracking-wider";
 
                 // Smart Color Parsing
                 if (key === "seriesTier") {
@@ -15814,7 +15864,17 @@
                 content.innerHTML += `<div class="flex justify-between items-center border-b border-slate-700/50 pb-2 gap-2"><span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider min-w-0 flex-1 break-words pr-2">${esc(niceKey)}</span><span class="font-semibold text-[13px] sm:text-sm ${valColorClass} text-right shrink-0 max-w-[65%] break-words" style="overflow-wrap: anywhere;">${esc(displayVal)}</span></div>`;
             });
 
+            const sysIssueNote = (typeof window.getSystemIssue === 'function') ? window.getSystemIssue(itemObj) : '';
+            const issueBannerHtml = sysIssueNote ? `
+                  <div class="mb-3 p-3 border-l-4 border-amber-500 bg-amber-950/40 rounded shadow-sm flex flex-col gap-1">
+                    <div class="font-bold text-amber-300 text-[10px] tracking-widest uppercase">&#9888; Pricing Note</div>
+                    <div class="text-amber-200 text-xs font-semibold break-words">${esc(sysIssueNote)}</div>
+                  </div>` : '';
+
             let prependHtml = '';
+            if (issueBannerHtml) {
+                prependHtml += issueBannerHtml;
+            }
             if (compactAuditHtml) {
                 prependHtml += compactAuditHtml;
             }
@@ -16021,6 +16081,10 @@
                         break;
                     }
                 }
+                if (passes && typeof changeoutIssuesOnly !== 'undefined' && changeoutIssuesOnly) {
+                    const iss = typeof window.getSystemIssue === 'function' ? window.getSystemIssue(item) : '';
+                    if (!iss) passes = false;
+                }
                 return passes;
             });
 
@@ -16046,10 +16110,15 @@
             const totalCount = rawItems.length;
             const qualifyingCount = qualifyingItems.length;
 
+            // Prompts no. 33 Part B: PRICE PENDING rows ALWAYS sort last under every sort mode (Default, Cheapest, Most Expensive, Both Ends)
+            const isPend = it => typeof window.isPricePendingItem === 'function' && window.isPricePendingItem(it);
+            const pricedOnly = itemsToShow.filter(it => !isPend(it));
+            const pendingOnly = itemsToShow.filter(isPend);
+
             let itemsToRenderFinal = itemsToShow;
             if (appState.resultSort) {
                 if (appState.resultSort.direction === 'both') {
-                    itemsToShow = [...itemsToShow].sort((a, b) => {
+                    const sortedPriced = [...pricedOnly].sort((a, b) => {
                         const numA = parseFloat(String(a.price).replace(/[^0-9.-]/g, ''));
                         const numB = parseFloat(String(b.price).replace(/[^0-9.-]/g, ''));
                         const safeA = isNaN(numA) ? Infinity : numA;
@@ -16059,8 +16128,8 @@
 
                     if (appState.resultLimit) {
                         const N = appState.resultLimit;
-                        const lowest = itemsToShow.slice(0, N);
-                        const highest = itemsToShow.slice(-N);
+                        const lowest = sortedPriced.slice(0, N);
+                        const highest = sortedPriced.slice(-N);
 
                         const uniqueMap = new Map();
                         const getStableKey = (item) => item.sourceRow ?? [item.ahri, item.brand, item.capacity, item.systemType, item.applicationStyle, item.price].join('|');
@@ -16076,10 +16145,10 @@
                             return safeA - safeB;
                         });
                     } else {
-                        itemsToRenderFinal = itemsToShow;
+                        itemsToRenderFinal = sortedPriced.concat(pendingOnly);
                     }
                 } else {
-                    itemsToShow = [...itemsToShow].sort((a, b) => {
+                    const sortedPriced = [...pricedOnly].sort((a, b) => {
                         const valA = a[appState.resultSort.field];
                         const valB = b[appState.resultSort.field];
                         const numA = parseFloat(String(valA).replace(/[^0-9.-]/g, ''));
@@ -16090,10 +16159,12 @@
 
                         return appState.resultSort.direction === 'asc' ? safeA - safeB : safeB - safeA;
                     });
-                    itemsToRenderFinal = appState.resultLimit ? itemsToShow.slice(0, appState.resultLimit) : itemsToShow;
+                    const combined = sortedPriced.concat(pendingOnly);
+                    itemsToRenderFinal = appState.resultLimit ? combined.slice(0, appState.resultLimit) : combined;
                 }
             } else {
-                itemsToRenderFinal = appState.resultLimit ? itemsToShow.slice(0, appState.resultLimit) : itemsToShow;
+                const combined = pricedOnly.concat(pendingOnly);
+                itemsToRenderFinal = appState.resultLimit ? combined.slice(0, appState.resultLimit) : combined;
             }
 
             const renderedCount = itemsToRenderFinal.length;
@@ -16101,8 +16172,10 @@
             // Override itemsToShow so visibility processing downstream uses slice
             itemsToShow = itemsToRenderFinal;
 
-            // Now that itemsToShow is final, bind itemsToRender
-            const itemsToRender = appState.hideFiltered ? itemsToShow : rawItems;
+            // Now that itemsToShow is final, bind itemsToRender (keeping PRICE PENDING last even when hideFiltered is OFF)
+            const itemsToRender = appState.hideFiltered
+                ? itemsToShow
+                : rawItems.filter(it => !isPend(it)).concat(rawItems.filter(isPend));
 
             const existingWarning = document.getElementById("limited-view-warning");
             if (existingWarning) existingWarning.remove();
@@ -16274,16 +16347,23 @@
                 const failsFilter = !qualifyingItems.includes(item);
                 const failsLimit = !failsFilter && !itemsToShow.includes(item);
                 const isItemFiltered = failsFilter || failsLimit; // Keeping backward compatibility variable name
+                const isPricePending = typeof window.isPricePendingItem === 'function' && window.isPricePendingItem(item);
+                const sysIssue = typeof window.getSystemIssue === 'function' ? window.getSystemIssue(item) : '';
 
                 const rowEl = document.createElement("div");
                 const absoluteIndex = HVAC_DATABASE.indexOf(item);
+                if (item && item.sourceRow) rowEl.dataset.sourceRow = String(item.sourceRow);
+                if (isPricePending) {
+                    rowEl.dataset.pricePending = "1";
+                    rowEl.title = "Price pending \u2014 cannot add to cart or proposal until priced";
+                }
+                if (sysIssue) rowEl.dataset.issue = sysIssue;
 
                 // TASK 3: Row Highlighting for Proposal Selection
-                const isRowSelected = selectedProposalRows.some(id => (window.systemScratchpads[id] ? window.systemScratchpads[id].absoluteIndex : id) === absoluteIndex);
+                const isRowSelected = !isPricePending && selectedProposalRows.some(id => (window.systemScratchpads[id] ? window.systemScratchpads[id].absoluteIndex : id) === absoluteIndex);
                 // TASK 1: Mobile Row Stretch - w-full flex-grow
-                rowEl.className = `flex items-stretch transition-all duration-200 w-full flex-grow ${failsFilter ? 'opacity-30' : (failsLimit ? 'opacity-50 blur-[1px]' : '')
-                    } ${isRowSelected ? 'ring-2 ring-blue-500 rounded-xl shadow-lg' : ''
-                    }`;
+                const rowDimClass = failsFilter ? 'opacity-30' : (failsLimit ? 'opacity-50 blur-[1px]' : (isPricePending ? 'opacity-60 grayscale-[40%]' : ''));
+                rowEl.className = `flex items-stretch transition-all duration-200 w-full flex-grow ${rowDimClass} ${isRowSelected ? 'ring-2 ring-blue-500 rounded-xl shadow-lg' : ''}`;
                 if (isRowSelected) rowEl.style.background = 'rgba(59,130,246,0.07)';
                 rowEl.style.gap = `${appState.colGap}px`;
 
@@ -16298,8 +16378,8 @@
                     const flexBasisPx = Math.max(80, appState.universalWidth + col.offset);
 
                     // TASK 2: High-Contrast Dark Mode & True Dark Mode default cells
-                    let cellBgClass = 'bg-slate-900 text-slate-100';
-                    let borderClasses = 'border-slate-500 hover:border-slate-400 hover:shadow-xs';
+                    let cellBgClass = isPricePending ? 'bg-slate-900/75 text-slate-400' : 'bg-slate-900 text-slate-100';
+                    let borderClasses = isPricePending ? 'border-slate-700' : 'border-slate-500 hover:border-slate-400 hover:shadow-xs';
 
                     if (isRowSelected) {
                         cellBgClass = 'bg-blue-950 text-white select-proposal-highlight';
@@ -16321,7 +16401,8 @@
                         // Render horizontal Subdivisions
                         p.subdivisions.forEach((sub, sIdx) => {
                             const subCell = document.createElement("div");
-                            subCell.className = `relative flex flex-col justify-between min-h-0 min-w-0 overflow-hidden px-3 py-1.5 hover:bg-slate-800/50 transition-colors group/data cursor-pointer ${sIdx > 0 ? 'border-l border-slate-700/50' : ''
+                            const pendingCartCell = isPricePending && (sub.mapping === "brand" || sub.mapping === "price");
+                            subCell.className = `relative flex flex-col justify-between min-h-0 min-w-0 overflow-hidden px-3 py-1.5 hover:bg-slate-800/50 transition-colors group/data ${pendingCartCell ? 'cursor-not-allowed' : 'cursor-pointer'} ${sIdx > 0 ? 'border-l border-slate-700/50' : ''
                                 }`;
                             subCell.style.flex = `${sub.flexWeight} 1 0%`;
 
@@ -16375,38 +16456,8 @@
                                     formattedValue = `<span class="font-bold cursor-pointer text-blue-400">${displayValue || "N/A"}</span>`;
                                 }
                             } else if (sub.mapping === "price") {
-                                // TASK 2: Price Rounding to nearest whole dollar
-                                const isOceana = item.site === 'Oceana' || selectedProposalRows.some(id => window.systemScratchpads[id] && window.systemScratchpads[id].absoluteIndex === absoluteIndex && window.systemScratchpads[id].site === 'Oceana');
-
-                                // PHASE 2: Smart Color Parsing for Prices
-                                let priceColorClass = "text-slate-100";
-                                const auditState = window.getCurrentAuditStateForItem ? window.getCurrentAuditStateForItem(item) : { found: false };
-
-                                if (auditState.found) {
-                                    if (auditState.isNew) {
-                                        priceColorClass = "text-fuchsia-400 animate-pulse";
-                                    } else if (auditState.isMissing) {
-                                        priceColorClass = "text-slate-500 line-through";
-                                    } else if (auditState.priceChanged) {
-                                        priceColorClass = auditState.newPrice > auditState.oldPrice ? "text-rose-500 animate-pulse" : "text-emerald-400 animate-pulse";
-                                    }
-                                } else {
-                                    const flagVal = String(item.flag || "").toUpperCase();
-                                    if (flagVal.includes("NEW SYSTEM")) {
-                                        priceColorClass = "text-fuchsia-400 animate-pulse";
-                                    } else if (flagVal.includes("MISSING")) {
-                                        priceColorClass = "text-slate-500 line-through";
-                                    } else if (flagVal.includes("PRICE:")) {
-                                        const priceMatch = flagVal.match(/PRICE:\s*(\d+(?:\.\d+)?)\s*âž”\s*(\d+(?:\.\d+)?)/);
-                                        if (priceMatch) {
-                                            const oldP = Number(priceMatch[1]);
-                                            const newP = Number(priceMatch[2]);
-                                            priceColorClass = newP > oldP ? "text-rose-500 animate-pulse" : "text-emerald-400 animate-pulse";
-                                        }
-                                    }
-                                }
-
                                 // Dynamic Flex Layout for Oceana Tag
+                                const isOceana = item.site === 'Oceana' || selectedProposalRows.some(id => window.systemScratchpads[id] && window.systemScratchpads[id].absoluteIndex === absoluteIndex && window.systemScratchpads[id].site === 'Oceana');
                                 const stFont = appState.siteTagFont || 10;
                                 const oceanaTagHtml = isOceana ? `<span class="text-blue-400 font-bold tracking-widest shrink-0 leading-none" style="font-size: ${stFont}px;">(OCEANA)</span>` : '';
 
@@ -16415,33 +16466,79 @@
                                 else if (appState.siteTagPos === 'stacked-top') stContainerClass = "flex flex-col items-center justify-center gap-0.5";
                                 else if (appState.siteTagPos === 'stacked-bottom') stContainerClass = "flex flex-col-reverse items-center justify-center gap-0.5";
 
-                                // Coastal Pricing Differential
-                                const isStandard = String(item.applicationStyle || item.style || '').trim().toUpperCase() === 'STANDARD';
-                                let coastalDiffHtml = '';
+                                if (isPricePending) {
+                                    // Prompts no. 33 Part B: grayed PRICE PENDING badge + disabled button (never $0 / $NaN; cannot add to cart)
+                                    formattedValue = `
+              <div class="${stContainerClass} w-full flex flex-col items-center justify-center pt-0.5 gap-0.5">
+                ${oceanaTagHtml}
+                <button type="button" disabled class="price-pending-badge px-2 py-0.5 rounded border border-slate-600 bg-slate-800/90 text-slate-300 font-extrabold tracking-wider uppercase cursor-not-allowed leading-tight" style="font-size: 0.7em;" title="Price pending \u2014 cannot add to cart or proposal until priced">PRICE PENDING</button>
+                <span class="text-slate-500 font-medium leading-none" style="font-size: 0.52em;">Cannot add yet</span>
+              </div>
+              `;
+                                } else {
+                                    // PHASE 2: Smart Color Parsing for Prices
+                                    let priceColorClass = "text-slate-100";
+                                    const auditState = window.getCurrentAuditStateForItem ? window.getCurrentAuditStateForItem(item) : { found: false };
 
-                                if (isStandard && (appState.showCoastalDiff === undefined || appState.showCoastalDiff)) {
-                                    const cEq = window.findCoastalEquivalentLight(item);
-                                    if (cEq) {
-                                        const stdBase = window.getSystemBasePriceResolution(item, null).databasePrice;
-                                        const cstlBase = window.getSystemBasePriceResolution(cEq, null).databasePrice;
-                                        const delta = cstlBase - stdBase;
-                                        let diffStr = delta > 0 ? `Coastal +$${delta.toLocaleString("en-US")}` : (delta < 0 ? `Coastal -$${Math.abs(delta).toLocaleString("en-US")}` : `Coastal Same Price`);
-                                        let badgeScale = Number(appState.coastalDiffBadgeScale);
-                                        if (!Number.isFinite(badgeScale)) {
-                                            badgeScale = 0.55;
+                                    if (auditState.found) {
+                                        if (auditState.isNew) {
+                                            priceColorClass = "text-fuchsia-400 animate-pulse";
+                                        } else if (auditState.isMissing) {
+                                            priceColorClass = "text-slate-500 line-through";
+                                        } else if (auditState.priceChanged) {
+                                            priceColorClass = auditState.newPrice > auditState.oldPrice ? "text-rose-500 animate-pulse" : "text-emerald-400 animate-pulse";
                                         }
-                                        badgeScale = Math.max(0.25, Math.min(0.80, badgeScale));
-                                        coastalDiffHtml = `<div class="mt-1 flex items-center justify-center shrink-0 w-full px-1"><span class="border border-blue-500/60 bg-blue-900/30 text-blue-300 px-1.5 py-[1px] rounded-full font-bold tracking-wide" style="font-size: ${badgeScale}em;">${diffStr}</span></div>`;
+                                    } else {
+                                        const flagVal = String(item.flag || "").toUpperCase();
+                                        if (flagVal.includes("NEW SYSTEM")) {
+                                            priceColorClass = "text-fuchsia-400 animate-pulse";
+                                        } else if (flagVal.includes("MISSING")) {
+                                            priceColorClass = "text-slate-500 line-through";
+                                        } else if (flagVal.includes("PRICE:")) {
+                                            const priceMatch = flagVal.match(/PRICE:\s*(\d+(?:\.\d+)?)\s*âž”\s*(\d+(?:\.\d+)?)/);
+                                            if (priceMatch) {
+                                                const oldP = Number(priceMatch[1]);
+                                                const newP = Number(priceMatch[2]);
+                                                priceColorClass = newP > oldP ? "text-rose-500 animate-pulse" : "text-emerald-400 animate-pulse";
+                                            }
+                                        }
                                     }
-                                }
 
-                                formattedValue = `
+                                    // Coastal Pricing Differential
+                                    const isStandard = String(item.applicationStyle || item.style || '').trim().toUpperCase() === 'STANDARD';
+                                    let coastalDiffHtml = '';
+
+                                    if (isStandard && (appState.showCoastalDiff === undefined || appState.showCoastalDiff)) {
+                                        const cEq = window.findCoastalEquivalentLight(item);
+                                        if (cEq && !(typeof window.isPricePendingItem === 'function' && window.isPricePendingItem(cEq))) {
+                                            const stdBase = window.getSystemBasePriceResolution(item, null).databasePrice;
+                                            const cstlBase = window.getSystemBasePriceResolution(cEq, null).databasePrice;
+                                            const delta = cstlBase - stdBase;
+                                            let diffStr = delta > 0 ? `Coastal +$${delta.toLocaleString("en-US")}` : (delta < 0 ? `Coastal -$${Math.abs(delta).toLocaleString("en-US")}` : `Coastal Same Price`);
+                                            let badgeScale = Number(appState.coastalDiffBadgeScale);
+                                            if (!Number.isFinite(badgeScale)) {
+                                                badgeScale = 0.55;
+                                            }
+                                            badgeScale = Math.max(0.25, Math.min(0.80, badgeScale));
+                                            coastalDiffHtml = `<div class="mt-1 flex items-center justify-center shrink-0 w-full px-1"><span class="border border-blue-500/60 bg-blue-900/30 text-blue-300 px-1.5 py-[1px] rounded-full font-bold tracking-wide" style="font-size: ${badgeScale}em;">${diffStr}</span></div>`;
+                                        }
+                                    }
+
+                                    // Prompts no. 33 Part C: screen-only cost-free checker Issue badge (never enters proposal/PDF)
+                                    let issueBadgeHtml = '';
+                                    if (sysIssue) {
+                                        const escIss = sysIssue.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                                        issueBadgeHtml = `<div class="mt-0.5 flex items-center justify-center w-full px-1"><span class="issue-badge inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full border border-amber-500/60 bg-amber-950/75 text-amber-300 font-bold leading-tight truncate max-w-full" style="font-size: 0.52em;" title="${escIss}">&#9888; ${escIss}</span></div>`;
+                                    }
+
+                                    formattedValue = `
               <div class="${stContainerClass} w-full flex flex-col pt-0.5">
                 ${oceanaTagHtml}
                 <div class="flex items-center justify-center"><span class="${priceColorClass} font-bold tracking-tight shrink-0 leading-none" style="font-size: 1.15em;">$${Math.ceil(Number(displayValue)).toLocaleString()}</span></div>
-                ${coastalDiffHtml}${typeof window.newPriceTagHtml === 'function' && window.newPriceTagHtml(item.sourceRow) ? `<div class="mt-0.5 flex justify-center">${window.newPriceTagHtml(item.sourceRow)}</div>` : ''}
+                ${coastalDiffHtml}${typeof window.newPriceTagHtml === 'function' && window.newPriceTagHtml(item.sourceRow) ? `<div class="mt-0.5 flex justify-center">${window.newPriceTagHtml(item.sourceRow)}</div>` : ''}${issueBadgeHtml}
               </div>
               `;
+                                }
                             } else if (sub.mapping === "taxCreditable") {
                                 const isYes = String(displayValue || "").trim().toUpperCase() === "YES";
                                 if (isYes) {
@@ -16745,6 +16842,24 @@
         window.syncIncludeCrossoversToggle();
         document.addEventListener('DOMContentLoaded', window.syncIncludeCrossoversToggle);
 
+        // === ISSUES ONLY FILTER (Prompts no. 33 Part C) ===
+        var changeoutIssuesOnly = false;
+        window.isIssuesOnlyOn = function () { return !!changeoutIssuesOnly; };
+        window.syncIssuesOnlyToggle = function () {
+            const cb = document.getElementById('chkIssuesOnly');
+            if (cb) cb.checked = !!changeoutIssuesOnly;
+        };
+        window.setIssuesOnly = function (on, opts) {
+            changeoutIssuesOnly = !!on;
+            window.syncIssuesOnlyToggle();
+            if (!(opts && opts.render === false) && typeof renderGrid === 'function') renderGrid();
+        };
+        function toggleIssuesOnly(checked) {
+            window.setIssuesOnly(checked);
+        }
+        window.syncIssuesOnlyToggle();
+        document.addEventListener('DOMContentLoaded', window.syncIssuesOnlyToggle);
+
         function removeFilter(fieldName) {
             delete appState.activeFilters[fieldName];
             renderGrid();
@@ -16754,6 +16869,8 @@
             appState.activeFilters = {};
             appState.resultSort = null;
             appState.resultLimit = null;
+            changeoutIssuesOnly = false;
+            window.syncIssuesOnlyToggle();
             renderGrid();
         }
 
@@ -17095,6 +17212,22 @@
                 pills.appendChild(groupDiv);
             });
 
+            // Quick 'Issues only' toggle chip (Prompts no. 33 Part C) whenever any approved issue exists or filter is ON
+            const approvedIssueCount = (typeof window.getApprovedIssueCount === 'function') ? window.getApprovedIssueCount() : 0;
+            if (approvedIssueCount > 0 || (typeof changeoutIssuesOnly !== 'undefined' && changeoutIssuesOnly)) {
+                const isOn = !!(typeof changeoutIssuesOnly !== 'undefined' && changeoutIssuesOnly);
+                const issBtn = document.createElement("button");
+                issBtn.id = "issues-only-pill-btn";
+                issBtn.type = "button";
+                issBtn.className = isOn
+                    ? "flex items-center gap-1.5 bg-amber-500 text-slate-950 border border-amber-400 rounded-lg px-2.5 py-1 min-h-[32px] text-xs font-extrabold shadow-sm cursor-pointer transition-colors"
+                    : "flex items-center gap-1.5 bg-amber-950/60 text-amber-300 border border-amber-500/50 hover:bg-amber-900/60 rounded-lg px-2.5 py-1 min-h-[32px] text-xs font-bold shadow-sm cursor-pointer transition-colors";
+                issBtn.title = isOn ? "Showing only systems with pricing issues (click to show all)" : "Filter to show only systems with pricing issues";
+                issBtn.textContent = `\u26a0 Issues only (${approvedIssueCount})`;
+                issBtn.onclick = function (e) { e.stopPropagation(); window.setIssuesOnly(!isOn); };
+                pills.appendChild(issBtn);
+            }
+
             lucide.createIcons();
         }
 
@@ -17373,7 +17506,7 @@
             const payload = {
                 format: 'platts-layout-profile',
                 schemaVersion: 1,
-                appVersion: 'v10.16.00',
+                appVersion: 'v10.17.00',
                 profileName: name,
                 exportedAt: new Date().toISOString(),
                 layoutState: profiles[name]
@@ -17382,7 +17515,7 @@
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", `platts_layout_${safeName}_v10.16.00_${stamp}.json`);
+            dl.setAttribute("download", `platts_layout_${safeName}_v10.17.00_${stamp}.json`);
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
@@ -17401,7 +17534,7 @@
             const payload = {
                 format: 'platts-layout-vault',
                 schemaVersion: 1,
-                appVersion: 'v10.16.00',
+                appVersion: 'v10.17.00',
                 exportedAt: new Date().toISOString(),
                 profileCount: pCount,
                 profiles: profiles
@@ -17410,7 +17543,7 @@
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", `platts_layout_vault_v10.16.00_${stamp}.json`);
+            dl.setAttribute("download", `platts_layout_vault_v10.17.00_${stamp}.json`);
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
@@ -20607,8 +20740,11 @@
         };
 
         function processAuditFlags() {
-            const totalFlags = window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
+            const alertFlags = window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
+            const issueCount = (typeof window.getApprovedIssueCount === 'function') ? window.getApprovedIssueCount() : 0;
+            const totalFlags = alertFlags + issueCount;
             const badge = document.getElementById('audit-badge');
+            const bellBtn = document.getElementById('audit-bell-btn');
 
             if (badge) {
                 if (totalFlags > 0) {
@@ -20617,6 +20753,12 @@
                 } else {
                     badge.classList.add('hidden');
                 }
+            }
+            if (bellBtn) {
+                const parts = [];
+                if (alertFlags > 0) parts.push(`${alertFlags} pending approval`);
+                if (issueCount > 0) parts.push(`${issueCount} pricing issue${issueCount === 1 ? '' : 's'}`);
+                bellBtn.title = parts.length ? `Audit Flags (${parts.join(' · ')})` : 'Audit Flags';
             }
         }
 
@@ -20813,9 +20955,42 @@
             const structuredEvents = window.HVAC_ALERTS && window.HVAC_ALERTS.events ? window.HVAC_ALERTS.events : [];
             const totalAlerts = window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
 
-            if (totalAlerts === 0) {
+            // Prompts no. 33 Part C: Count cost-free checker Issue notes across approved systems
+            const issueCountsByLabel = {};
+            let issueCount = 0;
+            if (typeof HVAC_DATABASE !== 'undefined' && Array.isArray(HVAC_DATABASE) && typeof window.getSystemIssue === 'function') {
+                HVAC_DATABASE.forEach(it => {
+                    const iss = window.getSystemIssue(it);
+                    if (iss) {
+                        issueCount++;
+                        issueCountsByLabel[iss] = (issueCountsByLabel[iss] || 0) + 1;
+                    }
+                });
+            }
+
+            if (issueCount > 0) {
+                const escIss = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const breakdownHtml = Object.keys(issueCountsByLabel)
+                    .sort((a, b) => issueCountsByLabel[b] - issueCountsByLabel[a])
+                    .map(lbl => `<div class="flex items-center justify-between text-xs text-amber-200/90 py-0.5"><span class="truncate pr-2">&#9888; ${escIss(lbl)}</span><span class="font-mono font-bold text-amber-300 shrink-0">${issueCountsByLabel[lbl]}</span></div>`)
+                    .join('');
+                content.innerHTML += `
+                <div id="audit-issues-summary" class="audit-grid-card p-3 border-l-4 border-amber-500 bg-amber-950/35 rounded shadow-sm flex flex-col gap-2 mb-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-bold text-amber-300 text-xs tracking-wider uppercase">&#9888; Pricing Issues (${issueCount})</div>
+                        <button type="button" id="btn-show-issues-in-grid" onclick="if (typeof window.setIssuesOnly === 'function') window.setIssuesOnly(true); if (typeof closeAuditModal === 'function') closeAuditModal();"
+                            class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold rounded shadow-sm cursor-pointer transition-colors shrink-0">
+                            Show issues in grid
+                        </button>
+                    </div>
+                    <div class="bg-slate-900/60 p-2 rounded border border-amber-500/30 flex flex-col gap-0.5">${breakdownHtml}</div>
+                </div>
+                `;
+            }
+
+            if (totalAlerts === 0 && issueCount === 0) {
                 content.innerHTML = '<div class="text-slate-400 text-center py-8 text-xs font-bold uppercase tracking-widest">No flags detected. Database is clean!</div>';
-            } else {
+            } else if (totalAlerts > 0) {
                 if (newSystems.length > 0) {
                     newSystems.forEach((sysObj, idx) => {
                         const brand = sysObj.brand || 'NEW SYSTEM';
@@ -20823,7 +20998,11 @@
                         const style = sysObj.applicationStyle || '';
                         const sysType = sysObj.systemType || '';
                         const seer2 = sysObj.seer2 || 'N/A';
+                        const isPendNew = (typeof window.isPricePendingItem === 'function') ? window.isPricePendingItem(sysObj) : (sysObj.price === null || sysObj.price === '');
                         const price = Math.round(Number(sysObj.price) || 0);
+                        const priceDisplay = isPendNew
+                            ? '<span class="text-slate-400 font-mono font-bold text-xs uppercase">PRICE PENDING</span>'
+                            : `<span class="text-emerald-400 font-mono font-bold text-xs">${window.formatAuditCurrency(price)}</span>`;
 
                         const sysName = `${brand} ${capacity} ${style} (${sysType})`.trim();
 
@@ -20835,9 +21014,9 @@
                             <div class="audit-id-region font-bold text-fuchsia-400 text-xs tracking-wider uppercase pr-6"><span class="bg-fuchsia-500/20 text-fuchsia-300 px-1.5 py-0.5 rounded border border-fuchsia-500/30 mr-1.5">NEW</span> ${sysName}</div>
                             <div class="audit-detail-region grid grid-cols-2 gap-2 mt-0.5 mb-1 bg-slate-900/50 p-2 rounded border border-slate-800">
                                 <div class="flex flex-col text-left"><span class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">SEER2</span><span class="text-slate-300 font-mono text-xs">${seer2}</span></div>
-                                <div class="flex flex-col text-left"><span class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Base Price</span><span class="text-emerald-400 font-mono font-bold text-xs">${window.formatAuditCurrency(price)}</span></div>
+                                <div class="flex flex-col text-left"><span class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Base Price</span>${priceDisplay}</div>
                             </div>
-                            <div class="text-fuchsia-300 text-[10px] font-mono font-semibold bg-fuchsia-900/30 border-fuchsia-900/30 p-1.5 rounded border break-words text-center">NEW SYSTEM CATALOGED IN MASTER</div>
+                            <div class="text-fuchsia-300 text-[10px] font-mono font-semibold bg-fuchsia-900/30 border-fuchsia-900/30 p-1.5 rounded border break-words text-center">${isPendNew ? 'NEW SYSTEM (PRICE PENDING)' : 'NEW SYSTEM CATALOGED IN MASTER'}</div>
                         </div>
                         `;
                     });
@@ -27617,7 +27796,7 @@
             const DRAFT_KEY = 'platts_proposal_working_draft_v1';
             const TEST_KEY = 'platts_proposal_test_index_v1';
             const SCHEMA = 1;
-            const APP_VERSION = 'v10.16.00';
+            const APP_VERSION = 'v10.17.00';
             const MAX_BYTES = 768 * 1024;
             const DEBOUNCE_MS = 500, POLL_MS = 2500;
             const st = {
@@ -27927,7 +28106,7 @@
             const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
             const clone = v => JSON.parse(JSON.stringify(v));
             const SNAPSHOT_VERSION = 1;
-            const APP_VERSION = 'v10.16.00';
+            const APP_VERSION = 'v10.17.00';
             const WITHDRAW_DAYS = 20;
             const num = v => { const n = Number(String(v === undefined || v === null ? '' : v).replace(/[^0-9.-]+/g, '')); return isFinite(n) ? n : 0; };
             const norm = v => String(v === undefined || v === null ? '' : v).trim().replace(/\s+/g, ' ').toUpperCase();
@@ -30034,7 +30213,7 @@
                         if (el) el.textContent = st && st.origin ? st.origin.usedMb + ' MB / ' + st.origin.quotaMb + ' MB (' + st.origin.percent + '%)' : 'not reported by this browser';
                     }).catch(() => { /* leave the placeholder */ });
                     return '<div class="text-[10px] font-mono space-y-0.5" data-pb-diagnostics="1">' +
-                        row('Engine', 'v10.16.00 · schema ' + SCHEMA + ' rev ' + REVISION) + row('Editing profile', PROFILE_LABEL[state.editProfile] + ' (screen uses ' + PROFILE_LABEL[currentMode()] + ')') +
+                        row('Engine', 'v10.17.00 · schema ' + SCHEMA + ' rev ' + REVISION) + row('Editing profile', PROFILE_LABEL[state.editProfile] + ' (screen uses ' + PROFILE_LABEL[currentMode()] + ')') +
                         row('Components placed / total', placed.size + ' / ' + COMPONENT_IDS.length) + row('Not placed', unplaced.length ? unplaced.length + ': ' + unplaced.map(id => COMPONENTS[id].label).join(', ') : 'none') +
                         row('Bands', String(lay.bands.length)) + row('Components with an appearance override', styled.length + (styled.length ? ' (' + styled.map(id => COMPONENTS[id].label).join(', ') + ')' : '')) +
                         row('Saved layout, Desktop / Mobile', size(PATH('desktop')) + ' / ' + size(PATH('mobile')) + ' chars') + row('Saved editor appearance', size(EDITOR_PATH) + ' chars') +
@@ -30700,7 +30879,7 @@
             }
 
             window.proposalBar = {
-                version: 'v10.16.00',
+                version: 'v10.17.00',
                 revision: REVISION,
                 injectorComponents: INJECTOR_IDS.slice(),
                 schemaVersion: SCHEMA,
@@ -30777,7 +30956,7 @@
             const FORMAT = 'platts-design-profile';
             const VAULT_FORMAT = 'platts-design-profile-vault';
             const SCHEMA = 1;
-            const APP_VERSION = 'v10.16.00';
+            const APP_VERSION = 'v10.17.00';
             const TARGETS = ['desktop', 'mobile', 'mixed'];
             const TARGET_LABEL = { desktop: 'Desktop', mobile: 'Mobile', mixed: 'Mixed' };
             const LIM = { name: 60, notes: 500, file: 2 * 1024 * 1024, profileBytes: 600 * 1024, profiles: 100, customText: 200, ignoredShown: 12 };
