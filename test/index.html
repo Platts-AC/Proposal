@@ -1,4 +1,4 @@
-<!-- Changeout Lookup v10.17.00 · 2026-12-12 07:25 | PRICE PENDING rows (grayed, sort last, blocked from cart/proposal) and cost-free Issue badge, Issues-only toggle, and bell count -->
+<!-- Changeout Lookup v10.18.00 · 2026-12-21 08:42 | Google sign-in with roles (Owner/Pricing/Tech/No access), ⚠ Issue Details pop-up ('Use the rule price'), upgraded Bell system list & scroll-to-first -->
 <!doctype html>
 <html lang="en" style="overscroll-behavior: none;">
 
@@ -35,7 +35,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>TEST Changeout Lookup v10.17.00</title>
+    <title>TEST Changeout Lookup v10.18.00</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -754,9 +754,12 @@
                     Pricing Beta</h1>
                 <div class="flex flex-wrap items-center gap-1.5 pl-1 mt-1">
                     <span id="navbarVerBadge"
-                        class="bg-blue-600/30 text-blue-300 text-[11px] font-extrabold px-2 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">v10.17.00</span>
+                        class="bg-blue-600/30 text-blue-300 text-[11px] font-extrabold px-2 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">v10.18.00</span>
                     <span id="master-match-counter"
                         class="bg-emerald-900/40 text-emerald-400 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-500/50 tracking-wider">...</span>
+                    <button id="auth-user-pill" type="button" onclick="if (typeof window.openChangeoutSignIn === 'function') window.openChangeoutSignIn('', { accountMenu: true });"
+                        class="hidden items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-600 cursor-pointer transition-colors"
+                        title="Signed-in account (tap to switch account or sign out)"></button>
                 </div>
             </div>
 
@@ -1736,7 +1739,7 @@
                                     <span id="page2-version-badge" data-pb-component="header:versionBadge"
                                         class="bg-blue-900/40 border border-blue-500/50 text-blue-400 font-extrabold px-1.5 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] uppercase tracking-widest backdrop-blur-sm"
                                         ondblclick="window.handleConfigVersionBadgeDoubleClick(event)"
-                                        title="Double-click: Diff Mode · Shift+Double-click: Export Configuration">v10.17.00</span>
+                                        title="Double-click: Diff Mode · Shift+Double-click: Export Configuration">v10.18.00</span>
                                     <div id="global-site-badge" data-page2-site-badge="true" data-pb-component="header:siteBadge"
                                         class="hidden items-center bg-blue-900/30 border border-blue-500/50 rounded px-2 py-1 cursor-pointer hover:bg-blue-800/40 transition-colors whitespace-nowrap"
                                         onclick="openSiteSetupModal('badge')">
@@ -3984,8 +3987,10 @@
             return FURNACE_LISTING_AHRIS.has(String(item.ahri || '').trim()) ? '4-ton system; Randy: for 3.5 ton use 4 ton 2 stage / variable speed' : '';
         };
 
-        // Prompts no. 33 Part B & C: PRICE PENDING helper + cost-free checker Issue notes (screen-only, never in proposal/PDF)
+        // Prompts no. 33 Part B & C + Prompts no. 44: PRICE PENDING, cost-free Issue badges, and role-gated retail-only Issue Details
         window.HVAC_ISSUES = {};
+        window.HVAC_ISSUE_DETAILS = {};
+        window.CHANGEOUT_USER = null;
         window.isPricePendingItem = function (item) {
             if (!item) return false;
             const raw = item.price;
@@ -4003,6 +4008,11 @@
             if (window.isPricePendingItem(item)) return 'Price pending';
             return '';
         };
+        window.getSystemIssueDetail = function (itemOrId) {
+            const id = typeof itemOrId === 'string' ? itemOrId.trim() : String((itemOrId && itemOrId.sourceRow) || '').trim();
+            const map = window.HVAC_ISSUE_DETAILS || {};
+            return (id && map[id] && typeof map[id] === 'object') ? map[id] : null;
+        };
         window.getApprovedIssueCount = function () {
             const db = Array.isArray(HVAC_DATABASE) ? HVAC_DATABASE : [];
             let n = 0;
@@ -4012,12 +4022,350 @@
 
         const API_URL = "https://script.google.com/macros/s/AKfycbyUvj3IU3Y-nTyzkj0XDdL3UmkO3YHELtp724v0k1Cb7DIRYGvTuyVyHHFWZT7ZJda6/exec";
 
+        // Prompts no. 44 (I-3): Google Sign-In reusing PMI's OAuth client (https://platts-ac.github.io already authorized) + 30-day device pass
+        const CHANGEOUT_GOOGLE_CLIENT_ID = '749216554812-9ilhkbahknb1b9eiil025ao27mb1n6u7.apps.googleusercontent.com';
+        const CHANGEOUT_AUTH_KEY = 'changeout_auth_v1';
+        let changeoutGsiPromise = null;
+
+        window.readChangeoutAuth = function () {
+            try {
+                const raw = localStorage.getItem(CHANGEOUT_AUTH_KEY);
+                if (!raw) return null;
+                const obj = JSON.parse(raw);
+                if (!obj || !obj.session) return null;
+                if (obj.expires && Number(obj.expires) <= Date.now()) {
+                    localStorage.removeItem(CHANGEOUT_AUTH_KEY);
+                    return null;
+                }
+                return obj;
+            } catch (e) { return null; }
+        };
+        window.saveChangeoutAuth = function (obj) {
+            try {
+                if (!obj || !obj.session) localStorage.removeItem(CHANGEOUT_AUTH_KEY);
+                else localStorage.setItem(CHANGEOUT_AUTH_KEY, JSON.stringify(obj));
+            } catch (e) {}
+        };
+        window.getChangeoutSession = function () {
+            const a = window.readChangeoutAuth();
+            return a && a.session ? String(a.session) : '';
+        };
+        window.attachChangeoutAuth = function (payload) {
+            const ses = window.getChangeoutSession();
+            return ses ? Object.assign({}, payload || {}, { session: ses }) : Object.assign({}, payload || {});
+        };
+        window.renderAuthUserPill = function () {
+            const el = document.getElementById('auth-user-pill');
+            if (!el) return;
+            const u = window.CHANGEOUT_USER;
+            if (!u || !u.role) {
+                el.classList.add('hidden');
+                el.classList.remove('inline-flex');
+                return;
+            }
+            const roleColors = {
+                Owner: 'border-sky-500/60 bg-sky-950/70 text-sky-200',
+                Pricing: 'border-emerald-500/60 bg-emerald-950/70 text-emerald-200',
+                Tech: 'border-amber-500/60 bg-amber-950/70 text-amber-200'
+            };
+            el.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border cursor-pointer transition-colors ' + (roleColors[u.role] || 'border-slate-600 bg-slate-800 text-slate-200');
+            el.textContent = (u.name || u.email || 'Signed in') + ' \u00b7 ' + u.role;
+        };
+        window.handleChangeoutAuthResponse = function (json) {
+            if (json && json.needSignIn) {
+                window.saveChangeoutAuth(null);
+                window.CHANGEOUT_USER = null;
+                window.HVAC_ISSUE_DETAILS = {};
+                window.renderAuthUserPill();
+                window.openChangeoutSignIn(json.error || 'Please sign in with Google to continue.');
+                return true;
+            }
+            return false;
+        };
+        window.loadGoogleSignInScript = function () {
+            if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve();
+            if (changeoutGsiPromise) return changeoutGsiPromise;
+            changeoutGsiPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'https://accounts.google.com/gsi/client';
+                s.async = true;
+                s.defer = true;
+                const timer = setTimeout(() => reject(new Error('Google Sign-In timed out — check your internet connection or ad blocker.')), 10000);
+                s.onload = () => { clearTimeout(timer); resolve(); };
+                s.onerror = () => { clearTimeout(timer); changeoutGsiPromise = null; reject(new Error('Could not load Google Sign-In (offline or blocked by browser).')); };
+                document.head.appendChild(s);
+            });
+            return changeoutGsiPromise;
+        };
+        window.closeChangeoutSignIn = function () {
+            const el = document.getElementById('changeout-signin-overlay');
+            if (el) el.remove();
+        };
+        window.changeoutSignOut = function () {
+            window.saveChangeoutAuth(null);
+            window.CHANGEOUT_USER = null;
+            window.HVAC_ISSUE_DETAILS = {};
+            window.HVAC_ISSUES = {};
+            HVAC_DATABASE = [];
+            window.renderAuthUserPill();
+            if (typeof renderGrid === 'function') renderGrid();
+            if (typeof processAuditFlags === 'function') processAuditFlags();
+            try { if (window.google && window.google.accounts && window.google.accounts.id) window.google.accounts.id.disableAutoSelect(); } catch (e) {}
+            window.openChangeoutSignIn('Signed out. Sign in with Google to load prices.');
+        };
+        window.exchangeGoogleIdToken = async function (idToken) {
+            const statusEl = document.getElementById('changeout-signin-status');
+            if (statusEl) {
+                statusEl.className = 'text-xs text-sky-300 bg-sky-950/60 border border-sky-500/40 rounded-lg px-3 py-2';
+                statusEl.textContent = 'Checking your Google account...';
+            }
+            try {
+                const resp = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: 'session', idToken: idToken })
+                });
+                const json = await resp.json();
+                if (!json || json.status !== 'success' || !json.session) {
+                    const msg = (json && json.error) ? json.error : 'Sign-in was refused. Please try another Google account.';
+                    window.openChangeoutSignIn(msg);
+                    return;
+                }
+                window.saveChangeoutAuth({
+                    session: json.session,
+                    email: json.email,
+                    name: json.name,
+                    role: json.role,
+                    expires: json.expires
+                });
+                window.CHANGEOUT_USER = { email: json.email, name: json.name, role: json.role };
+                window.renderAuthUserPill();
+                window.closeChangeoutSignIn();
+                await window.loadChangeoutCatalog();
+            } catch (err) {
+                window.openChangeoutSignIn('Could not reach the Changeout server to complete sign-in. Check your connection and try again.');
+            }
+        };
+        window.openChangeoutSignIn = function (errorMsg, opts) {
+            opts = opts || {};
+            window.closeChangeoutSignIn();
+            const cur = window.CHANGEOUT_USER;
+            const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const isAccountMenu = !!(opts.accountMenu && cur);
+            const overlay = document.createElement('div');
+            overlay.id = 'changeout-signin-overlay';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.className = 'fixed inset-0 z-[9999] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4';
+            overlay.innerHTML = `
+                <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 text-slate-100 flex flex-col gap-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-400">Platt's Air &amp; Heat</div>
+                            <h2 class="text-lg font-black text-white mt-0.5">${isAccountMenu ? 'Account &amp; Role' : 'Sign in to Changeout Pricing'}</h2>
+                            <p class="text-xs text-slate-400 mt-1">${isAccountMenu ? 'Signed in once per device for 30 days.' : 'Sign in once per device (phone or desktop) — stays signed in for 30 days.'}</p>
+                        </div>
+                        ${isAccountMenu ? '<button type="button" id="changeout-signin-close" onclick="window.closeChangeoutSignIn()" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded cursor-pointer">&times;</button>' : ''}
+                    </div>
+                    ${cur ? `<div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-xs flex flex-col gap-1">
+                        <div class="font-bold text-white">${escH(cur.name || cur.email)} <span class="ml-1 px-2 py-0.5 rounded-full bg-sky-900/60 border border-sky-500/50 text-sky-200 text-[10px]">${escH(cur.role)}</span></div>
+                        <div class="text-slate-400 font-mono text-[11px]">${escH(cur.email)}</div>
+                    </div>` : ''}
+                    <div id="changeout-signin-status" class="${errorMsg ? 'text-xs text-rose-200 bg-rose-950/70 border border-rose-500/50 rounded-lg px-3 py-2' : 'hidden'}">${escH(errorMsg || '')}</div>
+                    <div class="flex flex-col items-center gap-2 py-1">
+                        <div id="changeout-google-btn-slot" class="min-h-[44px] flex items-center justify-center"></div>
+                        <div id="changeout-gsi-fallback" class="hidden text-xs text-amber-300 text-center"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                        <button type="button" id="changeout-signin-retry" onclick="window.openChangeoutSignIn('', { accountMenu: ${isAccountMenu ? 'true' : 'false'} })" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer">Retry Google button</button>
+                        ${cur ? '<button type="button" id="changeout-signout-btn" onclick="window.changeoutSignOut()" class="px-3 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-xs font-bold text-rose-200 cursor-pointer">Sign out</button>' : ''}
+                    </div>
+                </div>`;
+            document.body.appendChild(overlay);
+            window.loadGoogleSignInScript().then(() => {
+                const slot = document.getElementById('changeout-google-btn-slot');
+                if (!slot || !window.google || !window.google.accounts || !window.google.accounts.id) return;
+                window.google.accounts.id.initialize({
+                    client_id: CHANGEOUT_GOOGLE_CLIENT_ID,
+                    callback: resp => {
+                        if (resp && resp.credential) window.exchangeGoogleIdToken(resp.credential);
+                        else window.openChangeoutSignIn('Google sign-in did not return a credential. Please try again.');
+                    }
+                });
+                slot.innerHTML = '';
+                window.google.accounts.id.renderButton(slot, { theme: 'filled_blue', size: 'large', text: isAccountMenu ? 'continue_with' : 'signin_with', shape: 'pill', width: 280 });
+            }).catch(err => {
+                const fb = document.getElementById('changeout-gsi-fallback');
+                if (fb) {
+                    fb.classList.remove('hidden');
+                    fb.textContent = (err && err.message) ? err.message : 'Google Sign-In failed to load. Check connection and tap Retry.';
+                }
+            });
+        };
+
+        // Prompts no. 44: ⚠ Badge tap handler (Tech -> cost-free toast only; Pricing/Owner -> Issue Details pop-up!)
+        function changeoutHighlightDigitDiff(aStr, bStr) {
+            const a = String(aStr || ''), b = String(bStr || '');
+            const escH = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            if (!a || !b || a === b) return { left: escH(a), right: escH(b) };
+            let p = 0;
+            const minL = Math.min(a.length, b.length);
+            while (p < minL && a[p] === b[p]) p++;
+            let s = 0;
+            while (s < minL - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
+            if (p + s < 2) {
+                return {
+                    left: `<span class="text-rose-400 font-black">${escH(a)}</span>`,
+                    right: `<span class="text-emerald-400 font-black">${escH(b)}</span>`
+                };
+            }
+            const aMid = a.slice(p, a.length - s), bMid = b.slice(p, b.length - s);
+            return {
+                left: escH(a.slice(0, p)) + `<span class="text-rose-400 font-black underline">${escH(aMid)}</span>` + escH(a.slice(a.length - s)),
+                right: escH(b.slice(0, p)) + `<span class="text-emerald-400 font-black underline">${escH(bMid)}</span>` + escH(b.slice(b.length - s))
+            };
+        }
+        window.closeIssueDetailModal = function () {
+            const el = document.getElementById('issue-detail-modal');
+            if (el) el.remove();
+        };
+        window.applyIssueRulePriceToQuote = function (pbId, absIdx) {
+            const detail = window.getSystemIssueDetail(pbId);
+            if (!detail) return;
+            let idx = (typeof absIdx === 'number' && absIdx >= 0 && HVAC_DATABASE[absIdx] && String(HVAC_DATABASE[absIdx].sourceRow) === String(pbId))
+                ? absIdx
+                : HVAC_DATABASE.findIndex(it => it && String(it.sourceRow) === String(pbId));
+            if (idx < 0) return;
+            // Ensure system is in selectedProposalRows (quote cart)
+            let slotIdx = -1;
+            if (typeof selectedProposalRows !== 'undefined' && Array.isArray(selectedProposalRows)) {
+                slotIdx = selectedProposalRows.findIndex(id => (window.systemScratchpads && window.systemScratchpads[id] ? window.systemScratchpads[id].absoluteIndex : id) === idx);
+                if (slotIdx < 0 && typeof toggleProposalRow === 'function') {
+                    toggleProposalRow(idx);
+                    slotIdx = selectedProposalRows.findIndex(id => (window.systemScratchpads && window.systemScratchpads[id] ? window.systemScratchpads[id].absoluteIndex : id) === idx);
+                }
+            }
+            if (slotIdx < 0) {
+                if (typeof showToast === 'function') showToast('Add this system to your quote first (quote cart may be full).');
+                return;
+            }
+            const rowId = selectedProposalRows[slotIdx];
+            const sp = window.systemScratchpads && window.systemScratchpads[rowId];
+            if (!sp) return;
+            const appliedParts = [];
+            if (detail.priceRule && Number(detail.priceRule) > 0) {
+                sp.issueRulePriceOverride = Math.ceil(Number(detail.priceRule));
+                sp.issueRuleId = detail.issueId || '';
+                sp.priceResolutionMode = 'rule';
+                appliedParts.push('rule price ' + fmtMoney(sp.issueRulePriceOverride));
+            }
+            if (detail.ahriLikely) {
+                sp.ahriOverride = String(detail.ahriLikely);
+                appliedParts.push('AHRI ' + sp.ahriOverride);
+            }
+            if (typeof window.updateProposalCartUI === 'function') window.updateProposalCartUI();
+            if (typeof renderGrid === 'function') renderGrid();
+            window.closeIssueDetailModal();
+            const msg = 'Using ' + (appliedParts.join(' & ') || 'rule values') + ' (' + (detail.issueId || pbId) + ') on this quote';
+            if (typeof showToast === 'function') showToast(msg);
+        };
+        window.openIssueBadgePopup = function (pbId, absIdx) {
+            const id = String(pbId || '').trim();
+            const detail = window.getSystemIssueDetail(id);
+            // Q1: Tech (or no server-side issueDetails) sees ONLY a short cost-free note with NO prices!
+            if (!detail) {
+                const techMsg = '\u26a0 Pricing issue \u2014 let Randy know';
+                if (typeof showToast === 'function') showToast(techMsg);
+                else alert(techMsg);
+                return;
+            }
+            window.closeIssueDetailModal();
+            const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            let idx = (typeof absIdx === 'number' && absIdx >= 0 && HVAC_DATABASE[absIdx] && String(HVAC_DATABASE[absIdx].sourceRow) === id)
+                ? absIdx
+                : HVAC_DATABASE.findIndex(it => it && String(it.sourceRow) === id);
+            const item = idx >= 0 ? HVAC_DATABASE[idx] : null;
+            const sysTitle = item
+                ? [item.capacity, item.brand, item.mechanicalStage, item.applicationStyle, item.systemType].filter(Boolean).join(' ')
+                : id;
+
+            let priceBlock = '';
+            if (detail.priceRule && Number(detail.priceRule) > 0) {
+                const nowP = Number(detail.priceNow) || (item ? Math.ceil(Number(String(item.price || '0').replace(/[^0-9.-]+/g, ''))) : 0);
+                const ruleP = Math.ceil(Number(detail.priceRule));
+                const delta = nowP ? (ruleP - nowP) : 0;
+                const dSign = delta > 0 ? '+' : (delta < 0 ? '-' : '');
+                const dStr = nowP ? ` (${dSign}$${Math.abs(delta).toLocaleString('en-US')})` : '';
+                priceBlock = `
+                    <div class="bg-slate-950/70 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Retail Price</div>
+                        <div class="flex items-center justify-between text-xs"><span class="text-slate-400">Posted now:</span><span class="font-mono font-bold text-rose-400">${fmtMoney(nowP)}</span></div>
+                        <div class="flex items-center justify-between text-sm"><span class="text-slate-300 font-semibold">By the rule:</span><span class="font-mono font-black text-emerald-400">${fmtMoney(ruleP)}<span class="text-xs font-bold ml-1">${escH(dStr)}</span></span></div>
+                    </div>`;
+            }
+
+            let specRows = '';
+            if (detail.ahriNow && detail.ahriLikely && detail.ahriNow !== detail.ahriLikely) {
+                const ad = changeoutHighlightDigitDiff(detail.ahriNow, detail.ahriLikely);
+                specRows += `<div class="flex items-center justify-between text-xs"><span class="text-slate-400">AHRI:</span><span class="font-mono">${ad.left} <span class="text-slate-500 mx-1">&rarr;</span> ${ad.right}</span></div>`;
+            }
+            if (detail.seerNow && detail.seerLikely && detail.seerNow !== detail.seerLikely) {
+                specRows += `<div class="flex items-center justify-between text-xs"><span class="text-slate-400">SEER2:</span><span class="font-mono"><span class="text-rose-400 font-black">${escH(detail.seerNow)}</span> <span class="text-slate-500 mx-1">&rarr;</span> <span class="text-emerald-400 font-black">${escH(detail.seerLikely)}</span></span></div>`;
+            }
+            const specBlock = specRows ? `
+                <div class="bg-slate-950/70 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1.5">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Rating / AHRI</div>
+                    ${specRows}
+                </div>` : '';
+
+            const canUseRule = !!(detail.priceRule || detail.ahriLikely);
+            const useRuleLabel = detail.priceRule
+                ? (detail.ahriLikely ? 'Use rule price &amp; AHRI on this quote' : 'Use the rule price on this quote')
+                : 'Use likely AHRI on this quote';
+            const safeUrl = (detail.sheetUrl && /^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(detail.sheetUrl)) ? detail.sheetUrl : '';
+
+            const modal = document.createElement('div');
+            modal.id = 'issue-detail-modal';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.className = 'fixed inset-0 z-[9995] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4';
+            modal.onclick = e => { if (e.target === modal) window.closeIssueDetailModal(); };
+            modal.innerHTML = `
+                <div class="w-full max-w-md bg-slate-900 border border-amber-500/60 rounded-2xl shadow-2xl p-5 text-slate-100 flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-300">
+                                <span>&#9888; ${escH(detail.issueId || 'ISSUE')}</span>
+                                <span class="text-slate-500">&middot;</span>
+                                <span class="font-mono text-slate-300">${escH(id)}</span>
+                            </div>
+                            <div class="text-sm font-bold text-white mt-0.5">${escH(sysTitle)}</div>
+                        </div>
+                        <button type="button" onclick="window.closeIssueDetailModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded cursor-pointer">&times;</button>
+                    </div>
+                    <div class="bg-amber-950/40 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-100 leading-relaxed">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-0.5">${escH(detail.badge || 'Pricing issue')}</div>
+                        <div>${escH(detail.whatWrong || 'Pricing check open with office.')}</div>
+                    </div>
+                    ${priceBlock}
+                    ${specBlock}
+                    <div class="flex flex-col gap-2 pt-2 border-t border-slate-800">
+                        ${canUseRule ? `<button type="button" id="btn-use-rule-price" onclick="window.applyIssueRulePriceToQuote('${escH(id)}', ${idx})" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold tracking-wide shadow cursor-pointer transition-colors">&#10003; ${useRuleLabel}</button>` : ''}
+                        <div class="flex items-center justify-between gap-2">
+                            ${safeUrl ? `<a id="link-open-issue-row" href="${escH(safeUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-xs font-bold transition-colors">Open Issues row (${escH(detail.issueId || 'Sheet')}) &#8599;</a>` : ''}
+                            <button type="button" onclick="window.closeIssueDetailModal()" class="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-bold cursor-pointer">Close</button>
+                        </div>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+        };
+
         document.addEventListener("DOMContentLoaded", () => {
             loadAppState();
             if (typeof renderPage1SiteControl === 'function') renderPage1SiteControl();
         });
 
-        // the version badges show page + script version. The script reports it in its doGet reply as
+        // the version badges show page + script version. The script reports it in its reply as
         // scriptVersion (only scripts from-test on); a script without it is shown as 'script \u2264v16.52.1' (amber).
         // Only a short plain version text is accepted: badge text is copied into layout HTML elsewhere.
         window.CHANGEOUT_SCRIPT_VERSION = null;
@@ -4032,70 +4380,121 @@
             });
         };
 
+        window.applyCatalogPayload = function (result) {
+            const sv = String(result.scriptVersion || '').trim();
+            window.CHANGEOUT_SCRIPT_VERSION = /^v?[A-Za-z0-9.+-]{1,30}$/.test(sv) ? sv : null;
+            window.renderVersionBadges();
+            if (result.user && result.user.role) {
+                window.CHANGEOUT_USER = result.user;
+                window.renderAuthUserPill();
+            }
+            HVAC_DATABASE = (Array.isArray(result.data) ? result.data : []).map(row => ({
+                sourceRow: row[0],
+                site: row[1],
+                capacity: row[2],
+                systemType: row[3],
+                brand: row[4],
+                seriesTier: row[5],
+                mechanicalStage: row[6],
+                applicationStyle: row[7],
+                seer2: row[8],
+                eer2: row[9],
+                hspf2: row[10],
+                ahri: row[11],
+                coolingBtu: row[12],
+                heatingBtu: row[13],
+                page: row[14],
+                width: row[15],
+                height: row[16],
+                price: row[17],
+                taxCreditable: row[18],
+                flag: row[19]
+            }));
+            window.HVAC_ENHANCEMENTS = Array.isArray(result.enhancements) ? result.enhancements : [];
+            FURNACE_LISTING_AHRIS = null;
+            window.applyBookAddonPrices();
+            window.HVAC_PRICE_CHANGES = (result.priceChanges && typeof result.priceChanges === 'object' && !Array.isArray(result.priceChanges)) ? result.priceChanges : {};
+            window.HVAC_ISSUES = (result.issues && typeof result.issues === 'object' && !Array.isArray(result.issues)) ? result.issues : {};
+            window.HVAC_ISSUE_DETAILS = (result.issueDetails && typeof result.issueDetails === 'object' && !Array.isArray(result.issueDetails)) ? result.issueDetails : {};
+            window.HVAC_ALERTS = result.alerts || null;
+            renderGrid();
+            processAuditFlags();
+            if (typeof refreshSiteDependentUI === 'function') refreshSiteDependentUI();
+
+            let newCount = window.HVAC_ALERTS ? (window.HVAC_ALERTS.newCount || 0) : 0;
+            let updateCount = window.HVAC_ALERTS ? (window.HVAC_ALERTS.updateCount || 0) : 0;
+            let missingCount = window.HVAC_ALERTS ? (window.HVAC_ALERTS.missingCount || 0) : 0;
+
+            if (newCount > 0 || updateCount > 0 || missingCount > 0) {
+                setTimeout(() => {
+                    if (typeof showToast === "function") {
+                        showToast(`ALERT: ${newCount} New, ${updateCount} Updated, ${missingCount} Missing`);
+                    } else {
+                        alert(`ALERT: ${newCount} New, ${updateCount} Updated, ${missingCount} Missing`);
+                    }
+                }, 1500);
+            }
+        };
+
+        window.loadChangeoutCatalog = async function () {
+            const ses = window.getChangeoutSession();
+            if (ses) {
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'getCatalog', session: ses })
+                    });
+                    const result = await response.json();
+                    if (result && result.scriptVersion) {
+                        const sv = String(result.scriptVersion).trim();
+                        window.CHANGEOUT_SCRIPT_VERSION = /^v?[A-Za-z0-9.+-]{1,30}$/.test(sv) ? sv : null;
+                        window.renderVersionBadges();
+                    }
+                    if (window.handleChangeoutAuthResponse(result)) return;
+                    if (result && result.status === 'success') {
+                        window.closeChangeoutSignIn();
+                        window.applyCatalogPayload(result);
+                        return;
+                    }
+                    window.openChangeoutSignIn((result && result.error) ? result.error : 'Could not load catalog. Please sign in again.');
+                } catch (err) {
+                    console.error('Failed to fetch authenticated catalog:', err);
+                    window.openChangeoutSignIn('Could not reach the Changeout server. Check your internet connection and tap Retry.');
+                }
+                return;
+            }
+            // TEST page always opens the Sign-in screen first (never flashes an empty page!)
+            if (/^TEST\s/.test(document.title || '')) {
+                window.openChangeoutSignIn('');
+                return;
+            }
+            // Non-test fallback (existing unauthenticated fixtures / legacy script): try GET, prompt sign-in if server requires it
+            try {
+                const response = await fetch(API_URL);
+                const result = await response.json();
+                if (window.handleChangeoutAuthResponse(result)) return;
+                if (result && result.status === 'success') {
+                    window.applyCatalogPayload(result);
+                } else {
+                    console.error('API returned a status error.', result);
+                }
+            } catch (error) {
+                console.error('Failed to fetch live data:', error);
+            }
+        };
+
         window.addEventListener('load', () => {
             applyForceDesktopUI();
             applyThemeUI();
-            fetch(API_URL)
-                .then(response => response.json())
-                .then(result => {
-                    if (result.status === "success") {
-                        const sv = String(result.scriptVersion || '').trim();
-                        window.CHANGEOUT_SCRIPT_VERSION = /^v?[A-Za-z0-9.+-]{1,30}$/.test(sv) ? sv : null;
-                        window.renderVersionBadges();
-                        HVAC_DATABASE = result.data.map(row => ({
-                            sourceRow: row[0],
-                            site: row[1],
-                            capacity: row[2],
-                            systemType: row[3],
-                            brand: row[4],
-                            seriesTier: row[5],
-                            mechanicalStage: row[6],
-                            applicationStyle: row[7],
-                            seer2: row[8],
-                            eer2: row[9],
-                            hspf2: row[10],
-                            ahri: row[11],
-                            coolingBtu: row[12],
-                            heatingBtu: row[13],
-                            page: row[14],
-                            width: row[15],
-                            height: row[16],
-                            price: row[17],
-                            taxCreditable: row[18],
-                            flag: row[19]
-                        }));
-                        // Render grid now that data is loaded
-                        window.HVAC_ENHANCEMENTS = Array.isArray(result.enhancements) ? result.enhancements : [];
-                        FURNACE_LISTING_AHRIS = null;
-                        window.applyBookAddonPrices();
-                        window.HVAC_PRICE_CHANGES = (result.priceChanges && typeof result.priceChanges === 'object' && !Array.isArray(result.priceChanges)) ? result.priceChanges : {};
-                        window.HVAC_ISSUES = (result.issues && typeof result.issues === 'object' && !Array.isArray(result.issues)) ? result.issues : {};
-                        window.HVAC_ALERTS = result.alerts || null;
-                        renderGrid();
-                        processAuditFlags();
-                        if (typeof refreshSiteDependentUI === 'function') refreshSiteDependentUI();
-
-                        // TOAST NOTIFICATION TRIGGER
-                        let newCount = window.HVAC_ALERTS ? (window.HVAC_ALERTS.newCount || 0) : 0;
-                        let updateCount = window.HVAC_ALERTS ? (window.HVAC_ALERTS.updateCount || 0) : 0;
-                        let missingCount = window.HVAC_ALERTS ? (window.HVAC_ALERTS.missingCount || 0) : 0;
-
-                        if (newCount > 0 || updateCount > 0 || missingCount > 0) {
-                            setTimeout(() => {
-                                if (typeof showToast === "function") {
-                                    showToast(`ALERT: ${newCount} New, ${updateCount} Updated, ${missingCount} Missing`);
-                                } else {
-                                    alert(`ðŸš¨ ALERT: ${newCount} New, ${updateCount} Updated, ${missingCount} Missing`);
-                                }
-                            }, 1500);
-                        }
-                    } else {
-                        console.error("API returned a status error.", result);
-                    }
-                })
-                .catch(error => console.error("Failed to fetch live data:", error));
+            const saved = window.readChangeoutAuth();
+            if (saved && saved.role) {
+                window.CHANGEOUT_USER = { email: saved.email, name: saved.name, role: saved.role };
+                window.renderAuthUserPill();
+            }
+            window.loadChangeoutCatalog();
         });
-        // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ─────────────────────────────────────────────────────────────────────────
 
         // Intentional placeholder: HVAC_MOCK_DATABASE removed in.
 
@@ -6895,7 +7294,7 @@
             return {
                 format: 'platts-proposal-config',
                 schemaVersion: 1,
-                appVersion: 'v10.17.00',
+                appVersion: 'v10.18.00',
                 exportedAt:
                     new Date().toISOString(),
 
@@ -7089,7 +7488,7 @@
             link.href = url;
 
             link.download =
-                `platts_config_v10.17.00_${stamp}.json`;
+                `platts_config_v10.18.00_${stamp}.json`;
 
             document.body.appendChild(link);
 
@@ -16524,11 +16923,13 @@
                                         }
                                     }
 
-                                    // Prompts no. 33 Part C: screen-only cost-free checker Issue badge (never enters proposal/PDF)
+                                    // Prompts no. 33 Part C & no. 44: screen-only cost-free checker Issue badge (tapping opens pop-up for Pricing/Owner, short note for Tech; never enters proposal/PDF)
                                     let issueBadgeHtml = '';
                                     if (sysIssue) {
                                         const escIss = sysIssue.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-                                        issueBadgeHtml = `<div class="mt-0.5 flex items-center justify-center w-full px-1"><span class="issue-badge inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full border border-amber-500/60 bg-amber-950/75 text-amber-300 font-bold leading-tight truncate max-w-full" style="font-size: 0.52em;" title="${escIss}">&#9888; ${escIss}</span></div>`;
+                                        const pbIdRaw = String((item && item.sourceRow) || '').trim();
+                                        const safePbId = /^[A-Za-z0-9_-]{1,24}$/.test(pbIdRaw) ? pbIdRaw : '';
+                                        issueBadgeHtml = `<div class="mt-0.5 flex items-center justify-center w-full px-1"><button type="button" class="issue-badge inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full border border-amber-500/60 bg-amber-950/75 hover:bg-amber-900/90 text-amber-300 font-bold leading-tight truncate max-w-full cursor-pointer transition-colors" style="font-size: 0.52em;" title="${escIss}" data-issue-pbid="${safePbId}" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openIssueBadgePopup === 'function') window.openIssueBadgePopup(this.dataset.issuePbid, ${absoluteIndex});">&#9888; ${escIss}</button></div>`;
                                     }
 
                                     formattedValue = `
@@ -16853,6 +17254,40 @@
             changeoutIssuesOnly = !!on;
             window.syncIssuesOnlyToggle();
             if (!(opts && opts.render === false) && typeof renderGrid === 'function') renderGrid();
+            if (on && opts && opts.scrollToFirst) {
+                setTimeout(() => {
+                    const first = document.querySelector('#canvasGrid > div[data-issue]') || document.querySelector('[data-issue]');
+                    if (first && typeof first.scrollIntoView === 'function') {
+                        first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        first.classList.add('ring-2', 'ring-amber-400', 'rounded-xl');
+                        setTimeout(() => first.classList.remove('ring-2', 'ring-amber-400', 'rounded-xl'), 2200);
+                    }
+                }, 60);
+            }
+        };
+        window.jumpToIssueSystem = function (pbId, openPopup) {
+            const id = String(pbId || '').trim();
+            if (!id) return;
+            if (typeof closeAuditModal === 'function') closeAuditModal();
+            // Ensure this row is visible in the grid (clear filters if currently hidden, enable Issues Only)
+            const findEl = () => document.querySelector(`[data-source-row="${id.replace(/"/g, '')}"]`);
+            if (!findEl()) {
+                appState.activeFilters = {};
+                appState.resultLimit = null;
+                window.setIssuesOnly(true);
+            }
+            setTimeout(() => {
+                const el = findEl();
+                if (el && typeof el.scrollIntoView === 'function') {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el.classList.add('ring-2', 'ring-amber-400', 'rounded-xl');
+                    setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400', 'rounded-xl'), 2400);
+                }
+                if (openPopup && typeof window.openIssueBadgePopup === 'function') {
+                    const absIdx = HVAC_DATABASE.findIndex(it => it && String(it.sourceRow) === id);
+                    window.openIssueBadgePopup(id, absIdx);
+                }
+            }, 80);
         };
         function toggleIssuesOnly(checked) {
             window.setIssuesOnly(checked);
@@ -17506,7 +17941,7 @@
             const payload = {
                 format: 'platts-layout-profile',
                 schemaVersion: 1,
-                appVersion: 'v10.17.00',
+                appVersion: 'v10.18.00',
                 profileName: name,
                 exportedAt: new Date().toISOString(),
                 layoutState: profiles[name]
@@ -17515,7 +17950,7 @@
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", `platts_layout_${safeName}_v10.17.00_${stamp}.json`);
+            dl.setAttribute("download", `platts_layout_${safeName}_v10.18.00_${stamp}.json`);
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
@@ -17534,7 +17969,7 @@
             const payload = {
                 format: 'platts-layout-vault',
                 schemaVersion: 1,
-                appVersion: 'v10.17.00',
+                appVersion: 'v10.18.00',
                 exportedAt: new Date().toISOString(),
                 profileCount: pCount,
                 profiles: profiles
@@ -17543,7 +17978,7 @@
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", `platts_layout_vault_v10.17.00_${stamp}.json`);
+            dl.setAttribute("download", `platts_layout_vault_v10.18.00_${stamp}.json`);
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
@@ -19443,6 +19878,16 @@
                     }
                 }
             }
+            if (mode === 'rule') {
+                const it = HVAC_DATABASE[rowIndex];
+                const d = it && typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(it) : null;
+                if (d && Number(d.priceRule) > 0) {
+                    sp.issueRulePriceOverride = Math.ceil(Number(d.priceRule));
+                    sp.issueRuleId = d.issueId || '';
+                } else if (!(Number(sp.issueRulePriceOverride) > 0)) {
+                    return;
+                }
+            }
             sp.priceResolutionMode = mode;
             if (typeof updateProposalCartUI === 'function') updateProposalCartUI();
             if (typeof openReceiptModal === 'function') openReceiptModal(index);
@@ -19630,6 +20075,17 @@
             <div class="flex justify-between items-center bg-slate-900/50 p-1.5 rounded border border-slate-700/50">
                 <span class="text-xs font-mono text-slate-400 leading-tight text-left">Updated Price <span class="text-amber-500/80 tracking-tighter">(${sign}$${resolution.auditDelta.toLocaleString()})</span><br><span class="text-sm font-bold text-amber-500 mt-0.5 inline-block">$${resolution.auditNewPrice.toLocaleString()}</span></span>
                 <button onclick="window.applyPriceResolutionMode(${index}, 'updated')" class="${sp.priceResolutionMode === 'updated' || (!sp.priceResolutionMode && resolution.source === 'updated') ? 'bg-amber-600 text-white font-bold shadow-sm border border-amber-500/50' : 'bg-slate-700 text-slate-400 border border-slate-600 hover:bg-slate-600 hover:text-slate-200'} px-3 py-1.5 rounded transition font-bold tracking-wider text-[10px] w-28 text-center shrink-0">USE UPDATED</button>
+            </div>`;
+            }
+
+            if (resolution.rulePrice !== undefined && resolution.rulePrice !== null) {
+                const rDelta = resolution.rulePrice - resolution.databasePrice;
+                const rSign = rDelta > 0 ? '+' : (rDelta < 0 ? '-' : '');
+                const rLbl = resolution.ruleIssueId ? ` (${esc(resolution.ruleIssueId)})` : '';
+                rawBaseHtml += `
+            <div class="flex justify-between items-center bg-slate-900/50 p-1.5 rounded border border-emerald-700/50" data-rule-price-row="1">
+                <span class="text-xs font-mono text-slate-400 leading-tight text-left">Rule Price${rLbl} <span class="text-emerald-400/90 tracking-tighter">(${rSign}$${Math.abs(rDelta).toLocaleString()})</span><br><span class="text-sm font-bold text-emerald-400 mt-0.5 inline-block">$${resolution.rulePrice.toLocaleString()}</span></span>
+                <button onclick="window.applyPriceResolutionMode(${index}, 'rule')" class="${sp.priceResolutionMode === 'rule' || resolution.source === 'rule' ? 'bg-emerald-600 text-white font-bold shadow-sm border border-emerald-500/50' : 'bg-slate-700 text-slate-400 border border-slate-600 hover:bg-slate-600 hover:text-slate-200'} px-3 py-1.5 rounded transition font-bold tracking-wider text-[10px] w-28 text-center shrink-0">USE RULE</button>
             </div>`;
             }
 
@@ -20711,9 +21167,18 @@
             let source = 'database';
             let auditApplied = false;
 
+            const issueDet = typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(item) : null;
+            const rulePrice = (sp && Number(sp.issueRulePriceOverride) > 0)
+                ? Math.ceil(Number(sp.issueRulePriceOverride))
+                : (issueDet && Number(issueDet.priceRule) > 0 ? Math.ceil(Number(issueDet.priceRule)) : null);
+            const ruleIssueId = (sp && sp.issueRuleId) ? sp.issueRuleId : (issueDet ? (issueDet.issueId || '') : '');
+
             if (savedBase !== null) {
                 effectiveRawBasePrice = savedBase;
                 source = 'saved';
+            } else if (mode === 'rule' && rulePrice !== null) {
+                effectiveRawBasePrice = rulePrice;
+                source = 'rule';
             } else if (mode === 'custom' && manualOverride !== null) {
                 effectiveRawBasePrice = manualOverride;
                 source = 'custom';
@@ -20734,6 +21199,8 @@
                 auditNewPrice: audit.newPrice,
                 auditDelta: audit.delta,
                 auditApplied,
+                rulePrice,
+                ruleIssueId,
                 manualOverride,
                 source
             };
@@ -20955,35 +21422,72 @@
             const structuredEvents = window.HVAC_ALERTS && window.HVAC_ALERTS.events ? window.HVAC_ALERTS.events : [];
             const totalAlerts = window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
 
-            // Prompts no. 33 Part C: Count cost-free checker Issue notes across approved systems
-            const issueCountsByLabel = {};
+            // Prompts no. 33 Part C & no. 44: Group cost-free checker Issue notes with expandable system list + tap-to-jump
+            const issueItemsByLabel = {};
             let issueCount = 0;
             if (typeof HVAC_DATABASE !== 'undefined' && Array.isArray(HVAC_DATABASE) && typeof window.getSystemIssue === 'function') {
-                HVAC_DATABASE.forEach(it => {
+                HVAC_DATABASE.forEach((it, absIdx) => {
                     const iss = window.getSystemIssue(it);
                     if (iss) {
                         issueCount++;
-                        issueCountsByLabel[iss] = (issueCountsByLabel[iss] || 0) + 1;
+                        if (!issueItemsByLabel[iss]) issueItemsByLabel[iss] = [];
+                        issueItemsByLabel[iss].push({ item: it, absIdx: absIdx });
                     }
                 });
             }
 
             if (issueCount > 0) {
-                const escIss = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-                const breakdownHtml = Object.keys(issueCountsByLabel)
-                    .sort((a, b) => issueCountsByLabel[b] - issueCountsByLabel[a])
-                    .map(lbl => `<div class="flex items-center justify-between text-xs text-amber-200/90 py-0.5"><span class="truncate pr-2">&#9888; ${escIss(lbl)}</span><span class="font-mono font-bold text-amber-300 shrink-0">${issueCountsByLabel[lbl]}</span></div>`)
-                    .join('');
+                const escIss = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const fmtUsd = v => '$' + Math.round(Number(v) || 0).toLocaleString('en-US');
+                const sortedLabels = Object.keys(issueItemsByLabel).sort((a, b) => issueItemsByLabel[b].length - issueItemsByLabel[a].length);
+                const breakdownHtml = sortedLabels.map((lbl, gIdx) => {
+                    const list = issueItemsByLabel[lbl];
+                    const rowsHtml = list.map(entry => {
+                        const it = entry.item;
+                        const pbId = String(it.sourceRow || '').trim();
+                        const safeId = /^[A-Za-z0-9_-]{1,24}$/.test(pbId) ? pbId : '';
+                        const det = typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(pbId) : null;
+                        const desc = [it.capacity, it.brand, it.mechanicalStage, it.applicationStyle, it.systemType].filter(Boolean).join(' ');
+                        let subLine = '';
+                        if (det) {
+                            const parts = [];
+                            if (det.issueId) parts.push(`<span class="text-amber-300 font-bold">${escIss(det.issueId)}</span>`);
+                            if (det.priceRule && Number(det.priceRule) > 0) {
+                                const pNow = Number(det.priceNow) || Math.ceil(Number(String(it.price || '0').replace(/[^0-9.-]+/g, '')));
+                                parts.push(`<span class="text-rose-300">${fmtUsd(pNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${fmtUsd(det.priceRule)}</span>`);
+                            } else if (det.ahriNow && det.ahriLikely) {
+                                parts.push(`AHRI <span class="text-rose-300">${escIss(det.ahriNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${escIss(det.ahriLikely)}</span>`);
+                            } else if (det.seerNow && det.seerLikely) {
+                                parts.push(`<span class="text-rose-300">${escIss(det.seerNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${escIss(det.seerLikely)}</span> SEER2`);
+                            }
+                            if (parts.length) subLine = `<div class="text-[10px] font-mono text-slate-300 mt-0.5">${parts.join(' &middot; ')}</div>`;
+                        }
+                        return `<button type="button" class="audit-issue-sys-row w-full text-left px-2 py-1.5 rounded bg-slate-800/75 hover:bg-slate-700/90 border border-slate-700/70 transition-colors cursor-pointer flex items-center justify-between gap-2" data-pb-id="${safeId}" onclick="if (typeof window.jumpToIssueSystem === 'function') window.jumpToIssueSystem(this.dataset.pbId, ${det ? 'true' : 'false'});">
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[11px] font-semibold text-slate-100 truncate">${escIss(desc || pbId)} <span class="text-slate-400 font-mono text-[10px]">(${escIss(pbId)})</span></div>
+                                ${subLine}
+                            </div>
+                            <span class="text-[10px] text-amber-300 font-bold shrink-0">Jump &#8599;</span>
+                        </button>`;
+                    }).join('');
+                    return `<details class="audit-issue-group border-b border-amber-500/20 last:border-b-0 py-1" ${gIdx === 0 ? 'open' : ''}>
+                        <summary class="flex items-center justify-between text-xs text-amber-200/95 cursor-pointer select-none py-0.5 list-none">
+                            <span class="truncate pr-2 font-semibold">&#9888; ${escIss(lbl)}</span>
+                            <span class="font-mono font-bold text-amber-300 shrink-0">${list.length} &#9662;</span>
+                        </summary>
+                        <div class="mt-1.5 flex flex-col gap-1 pl-1">${rowsHtml}</div>
+                    </details>`;
+                }).join('');
                 content.innerHTML += `
                 <div id="audit-issues-summary" class="audit-grid-card p-3 border-l-4 border-amber-500 bg-amber-950/35 rounded shadow-sm flex flex-col gap-2 mb-2">
                     <div class="flex items-center justify-between gap-2">
                         <div class="font-bold text-amber-300 text-xs tracking-wider uppercase">&#9888; Pricing Issues (${issueCount})</div>
-                        <button type="button" id="btn-show-issues-in-grid" onclick="if (typeof window.setIssuesOnly === 'function') window.setIssuesOnly(true); if (typeof closeAuditModal === 'function') closeAuditModal();"
+                        <button type="button" id="btn-show-issues-in-grid" onclick="if (typeof window.setIssuesOnly === 'function') window.setIssuesOnly(true, { scrollToFirst: true }); if (typeof closeAuditModal === 'function') closeAuditModal();"
                             class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold rounded shadow-sm cursor-pointer transition-colors shrink-0">
                             Show issues in grid
                         </button>
                     </div>
-                    <div class="bg-slate-900/60 p-2 rounded border border-amber-500/30 flex flex-col gap-0.5">${breakdownHtml}</div>
+                    <div class="bg-slate-900/60 p-2 rounded border border-amber-500/30 flex flex-col gap-1">${breakdownHtml}</div>
                 </div>
                 `;
             }
@@ -26529,14 +27033,16 @@
             if (!selectEl) return;
 
             try {
+                const reqBody = typeof window.attachChangeoutAuth === 'function' ? window.attachChangeoutAuth({ action: 'getProposalFolders' }) : { action: 'getProposalFolders' };
                 const response = await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'getProposalFolders' })
+                    body: JSON.stringify(reqBody)
                 });
 
                 if (!response.ok) throw new Error("Network response was not ok");
                 const json = await response.json();
+                if (typeof window.handleChangeoutAuthResponse === 'function' && window.handleChangeoutAuthResponse(json)) return;
 
                 if (json.success && Array.isArray(json.folders)) {
                     window.plattsProposalFolders = json.folders;
@@ -26674,12 +27180,13 @@
 
                 // Only a rejected fetch() (or a body that dies mid-read) is a transport failure.
                 // HTTP-status errors, JSON parse errors and backend {success:false} stay ordinary errors.
+                const authedPayload = typeof window.attachChangeoutAuth === 'function' ? window.attachChangeoutAuth(payload) : payload;
                 let response;
                 try {
                     response = await fetch(API_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify(payload)
+                        body: JSON.stringify(authedPayload)
                     });
                 } catch (netErr) {
                     transportFailure = true;
@@ -26791,13 +27298,16 @@
         window.retestLoadedProposal = null;
 
         window.retestPostAction = async function (payload) {
+            const authed = typeof window.attachChangeoutAuth === 'function' ? window.attachChangeoutAuth(payload) : payload;
             const response = await fetch(API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(authed)
             });
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            return await response.json();
+            const json = await response.json();
+            if (typeof window.handleChangeoutAuthResponse === 'function') window.handleChangeoutAuthResponse(json);
+            return json;
         };
 
         (function () {
@@ -27796,7 +28306,7 @@
             const DRAFT_KEY = 'platts_proposal_working_draft_v1';
             const TEST_KEY = 'platts_proposal_test_index_v1';
             const SCHEMA = 1;
-            const APP_VERSION = 'v10.17.00';
+            const APP_VERSION = 'v10.18.00';
             const MAX_BYTES = 768 * 1024;
             const DEBOUNCE_MS = 500, POLL_MS = 2500;
             const st = {
@@ -28106,7 +28616,7 @@
             const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
             const clone = v => JSON.parse(JSON.stringify(v));
             const SNAPSHOT_VERSION = 1;
-            const APP_VERSION = 'v10.17.00';
+            const APP_VERSION = 'v10.18.00';
             const WITHDRAW_DAYS = 20;
             const num = v => { const n = Number(String(v === undefined || v === null ? '' : v).replace(/[^0-9.-]+/g, '')); return isFinite(n) ? n : 0; };
             const norm = v => String(v === undefined || v === null ? '' : v).trim().replace(/\s+/g, ' ').toUpperCase();
@@ -30213,7 +30723,7 @@
                         if (el) el.textContent = st && st.origin ? st.origin.usedMb + ' MB / ' + st.origin.quotaMb + ' MB (' + st.origin.percent + '%)' : 'not reported by this browser';
                     }).catch(() => { /* leave the placeholder */ });
                     return '<div class="text-[10px] font-mono space-y-0.5" data-pb-diagnostics="1">' +
-                        row('Engine', 'v10.17.00 · schema ' + SCHEMA + ' rev ' + REVISION) + row('Editing profile', PROFILE_LABEL[state.editProfile] + ' (screen uses ' + PROFILE_LABEL[currentMode()] + ')') +
+                        row('Engine', 'v10.18.00 · schema ' + SCHEMA + ' rev ' + REVISION) + row('Editing profile', PROFILE_LABEL[state.editProfile] + ' (screen uses ' + PROFILE_LABEL[currentMode()] + ')') +
                         row('Components placed / total', placed.size + ' / ' + COMPONENT_IDS.length) + row('Not placed', unplaced.length ? unplaced.length + ': ' + unplaced.map(id => COMPONENTS[id].label).join(', ') : 'none') +
                         row('Bands', String(lay.bands.length)) + row('Components with an appearance override', styled.length + (styled.length ? ' (' + styled.map(id => COMPONENTS[id].label).join(', ') + ')' : '')) +
                         row('Saved layout, Desktop / Mobile', size(PATH('desktop')) + ' / ' + size(PATH('mobile')) + ' chars') + row('Saved editor appearance', size(EDITOR_PATH) + ' chars') +
@@ -30879,7 +31389,7 @@
             }
 
             window.proposalBar = {
-                version: 'v10.17.00',
+                version: 'v10.18.00',
                 revision: REVISION,
                 injectorComponents: INJECTOR_IDS.slice(),
                 schemaVersion: SCHEMA,
@@ -30956,7 +31466,7 @@
             const FORMAT = 'platts-design-profile';
             const VAULT_FORMAT = 'platts-design-profile-vault';
             const SCHEMA = 1;
-            const APP_VERSION = 'v10.17.00';
+            const APP_VERSION = 'v10.18.00';
             const TARGETS = ['desktop', 'mobile', 'mixed'];
             const TARGET_LABEL = { desktop: 'Desktop', mobile: 'Mobile', mixed: 'Mixed' };
             const LIM = { name: 60, notes: 500, file: 2 * 1024 * 1024, profileBytes: 600 * 1024, profiles: 100, customText: 200, ignoredShown: 12 };
