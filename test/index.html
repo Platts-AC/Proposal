@@ -1,4 +1,4 @@
-<!-- Changeout Lookup v10.18.00 · 2026-12-21 08:42 | Google sign-in with roles (Owner/Pricing/Tech/No access), ⚠ Issue Details pop-up ('Use the rule price'), upgraded Bell system list & scroll-to-first -->
+<!-- Changeout Lookup v10.19.00 · 2026-12-23 05:46 | Shared window (all 24 pop-ups), container Issue Card with Next/Back & exact return, 3-line Bell rows, Smart Scope settings line (I-47) -->
 <!doctype html>
 <html lang="en" style="overscroll-behavior: none;">
 
@@ -35,7 +35,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>TEST Changeout Lookup v10.18.00</title>
+    <title>TEST Changeout Lookup v10.19.00</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -754,7 +754,7 @@
                     Pricing Beta</h1>
                 <div class="flex flex-wrap items-center gap-1.5 pl-1 mt-1">
                     <span id="navbarVerBadge"
-                        class="bg-blue-600/30 text-blue-300 text-[11px] font-extrabold px-2 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">v10.18.00</span>
+                        class="bg-blue-600/30 text-blue-300 text-[11px] font-extrabold px-2 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">v10.19.00</span>
                     <span id="master-match-counter"
                         class="bg-emerald-900/40 text-emerald-400 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-500/50 tracking-wider">...</span>
                     <button id="auth-user-pill" type="button" onclick="if (typeof window.openChangeoutSignIn === 'function') window.openChangeoutSignIn('', { accountMenu: true });"
@@ -1739,7 +1739,7 @@
                                     <span id="page2-version-badge" data-pb-component="header:versionBadge"
                                         class="bg-blue-900/40 border border-blue-500/50 text-blue-400 font-extrabold px-1.5 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] uppercase tracking-widest backdrop-blur-sm"
                                         ondblclick="window.handleConfigVersionBadgeDoubleClick(event)"
-                                        title="Double-click: Diff Mode · Shift+Double-click: Export Configuration">v10.18.00</span>
+                                        title="Double-click: Diff Mode · Shift+Double-click: Export Configuration">v10.19.00</span>
                                     <div id="global-site-badge" data-page2-site-badge="true" data-pb-component="header:siteBadge"
                                         class="hidden items-center bg-blue-900/30 border border-blue-500/50 rounded px-2 py-1 cursor-pointer hover:bg-blue-800/40 transition-colors whitespace-nowrap"
                                         onclick="openSiteSetupModal('badge')">
@@ -4225,13 +4225,88 @@
                 right: escH(b.slice(0, p)) + `<span class="text-emerald-400 font-black underline">${escH(bMid)}</span>` + escH(b.slice(b.length - s))
             };
         }
-        window.closeIssueDetailModal = function () {
+        // Sheet-driven wording helper with safe built-in fallbacks (works with TEST and live scripts)
+        window.HVAC_PERMISSIONS = null;
+        window.HVAC_WORDING = {};
+        window.HVAC_FIELD_CATALOG = [];
+        window.HVAC_EXTRA_FIELDS_BY_ID = {};
+        window.HVAC_ISSUE_DETAILS_LIST = {};
+
+        window.getAppWording = function (key, fallback) {
+            const w = window.HVAC_WORDING;
+            if (w && typeof w === 'object' && typeof w[key] === 'string' && w[key].trim() !== '') {
+                return w[key];
+            }
+            return fallback !== undefined ? fallback : '';
+        };
+
+        window.getSystemIssueDetailsList = function (pbId) {
+            const id = String(pbId || '').trim();
+            if (!id) return [];
+            if (window.HVAC_ISSUE_DETAILS_LIST && Array.isArray(window.HVAC_ISSUE_DETAILS_LIST[id]) && window.HVAC_ISSUE_DETAILS_LIST[id].length) {
+                return window.HVAC_ISSUE_DETAILS_LIST[id];
+            }
+            const single = typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(id) : (window.HVAC_ISSUE_DETAILS && window.HVAC_ISSUE_DETAILS[id]);
+            return single ? [single] : [];
+        };
+
+        // Issue Card navigation & return context (Part 3 + Part 4, Prompts no. 51)
+        window.ISSUE_CARD_CTX = null;
+        let issueCardEscHandler = null;
+
+        function buildGridFlaggedList() {
+            const src = (Array.isArray(window.LAST_RENDERED_GRID_ITEMS) && window.LAST_RENDERED_GRID_ITEMS.length)
+                ? window.LAST_RENDERED_GRID_ITEMS
+                : (typeof HVAC_DATABASE !== 'undefined' && Array.isArray(HVAC_DATABASE) ? HVAC_DATABASE : []);
+            const list = [];
+            const seen = new Set();
+            src.forEach(it => {
+                if (!it) return;
+                const pbId = String(it.sourceRow || '').trim();
+                if (!pbId || seen.has(pbId)) return;
+                const hasIss = (typeof window.getSystemIssue === 'function' && !!window.getSystemIssue(it)) || window.getSystemIssueDetailsList(pbId).length > 0;
+                if (!hasIss) return;
+                seen.add(pbId);
+                const absIdx = HVAC_DATABASE.findIndex(x => x && String(x.sourceRow) === pbId);
+                const dets = window.getSystemIssueDetailsList(pbId);
+                if (dets.length > 1) {
+                    dets.forEach((d, subIdx) => list.push({ pbId, absIdx, issueId: d.issueId || '', subIdx }));
+                } else {
+                    list.push({ pbId, absIdx, issueId: (dets[0] && dets[0].issueId) || '', subIdx: 0 });
+                }
+            });
+            return list;
+        }
+
+        window.closeIssueDetailModal = function (opts) {
+            opts = opts || {};
             const el = document.getElementById('issue-detail-modal');
             if (el) el.remove();
+            if (issueCardEscHandler) {
+                document.removeEventListener('keydown', issueCardEscHandler);
+                issueCardEscHandler = null;
+            }
+            const ctx = window.ISSUE_CARD_CTX;
+            window.ISSUE_CARD_CTX = null;
+            if (!ctx || opts.skipReturn) return;
+            if (ctx.source === 'bell' && typeof openAuditModal === 'function') {
+                openAuditModal({ restoreState: ctx.bellState || null });
+            } else if (ctx.source === 'grid') {
+                if (typeof ctx.gridScrollY === 'number') {
+                    window.scrollTo({ top: ctx.gridScrollY, behavior: 'instant' });
+                }
+                if (ctx.canvasScrollEl && typeof ctx.canvasScrollTop === 'number') {
+                    ctx.canvasScrollEl.scrollTop = ctx.canvasScrollTop;
+                }
+            }
         };
-        window.applyIssueRulePriceToQuote = function (pbId, absIdx) {
-            const detail = window.getSystemIssueDetail(pbId);
+
+        window.applyIssueRulePriceToQuote = function (pbId, absIdx, subIdx) {
+            const list = window.getSystemIssueDetailsList(pbId);
+            const detail = list[typeof subIdx === 'number' && subIdx >= 0 ? subIdx : 0] || window.getSystemIssueDetail(pbId);
             if (!detail) return;
+            const perms = window.HVAC_PERMISSIONS;
+            if (perms && perms.use_rule_price !== 'yes') return;
             let idx = (typeof absIdx === 'number' && absIdx >= 0 && HVAC_DATABASE[absIdx] && String(HVAC_DATABASE[absIdx].sourceRow) === String(pbId))
                 ? absIdx
                 : HVAC_DATABASE.findIndex(it => it && String(it.sourceRow) === String(pbId));
@@ -4266,98 +4341,318 @@
             if (typeof window.updateProposalCartUI === 'function') window.updateProposalCartUI();
             if (typeof renderGrid === 'function') renderGrid();
             window.closeIssueDetailModal();
-            const msg = 'Using ' + (appliedParts.join(' & ') || 'rule values') + ' (' + (detail.issueId || pbId) + ') on this quote';
+            const baseToast = window.getAppWording('card_toast_applied', 'Rule price applied to this quote.');
+            const msg = appliedParts.length
+                ? ('Using ' + appliedParts.join(' & ') + ' (' + (detail.issueId || pbId) + ') on this quote')
+                : baseToast;
             if (typeof showToast === 'function') showToast(msg);
         };
-        window.openIssueBadgePopup = function (pbId, absIdx) {
+
+        window.stepIssueDetailModal = function (delta) {
+            const ctx = window.ISSUE_CARD_CTX;
+            if (!ctx || !Array.isArray(ctx.navList) || !ctx.navList.length) return;
+            const nextIdx = ctx.navIndex + delta;
+            if (nextIdx < 0 || nextIdx >= ctx.navList.length) return; // Q3: stop at ends
+            ctx.navIndex = nextIdx;
+            const entry = ctx.navList[nextIdx];
+            window.renderIssueDetailModal(entry.pbId, entry.absIdx, entry.subIdx || 0);
+        };
+
+        window.selectIssueOnSameSystem = function (pbId, absIdx, subIdx) {
+            const ctx = window.ISSUE_CARD_CTX;
+            if (ctx && Array.isArray(ctx.navList)) {
+                const matchIdx = ctx.navList.findIndex(e => e.pbId === pbId && (e.subIdx || 0) === subIdx);
+                if (matchIdx >= 0) ctx.navIndex = matchIdx;
+            }
+            window.renderIssueDetailModal(pbId, absIdx, subIdx);
+        };
+
+        window.renderIssueDetailModal = function (pbId, absIdx, subIdx) {
             const id = String(pbId || '').trim();
-            const detail = window.getSystemIssueDetail(id);
-            // Q1: Tech (or no server-side issueDetails) sees ONLY a short cost-free note with NO prices!
-            if (!detail) {
-                const techMsg = '\u26a0 Pricing issue \u2014 let Randy know';
+            const detList = window.getSystemIssueDetailsList(id);
+            const activeSub = (typeof subIdx === 'number' && subIdx >= 0 && subIdx < detList.length) ? subIdx : 0;
+            const detail = detList[activeSub] || null;
+            const perms = window.HVAC_PERMISSIONS;
+            const canSeeDetails = !!detail && (!perms || perms.issue_card_details === 'yes' || perms.bell_issues === 'yes');
+
+            // Tech (or no server-side issueDetails) sees ONLY the cost-free Tech note with NO prices!
+            if (!canSeeDetails) {
+                const techMsg = window.getAppWording('tech_badge_note', '\u26a0 Pricing issue \u2014 let Randy know');
                 if (typeof showToast === 'function') showToast(techMsg);
                 else alert(techMsg);
                 return;
             }
-            window.closeIssueDetailModal();
+
             const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             let idx = (typeof absIdx === 'number' && absIdx >= 0 && HVAC_DATABASE[absIdx] && String(HVAC_DATABASE[absIdx].sourceRow) === id)
                 ? absIdx
                 : HVAC_DATABASE.findIndex(it => it && String(it.sourceRow) === id);
             const item = idx >= 0 ? HVAC_DATABASE[idx] : null;
-            const sysTitle = item
-                ? [item.capacity, item.brand, item.mechanicalStage, item.applicationStyle, item.systemType].filter(Boolean).join(' ')
-                : id;
+            const extra = (window.HVAC_EXTRA_FIELDS_BY_ID && window.HVAC_EXTRA_FIELDS_BY_ID[id]) ? window.HVAC_EXTRA_FIELDS_BY_ID[id] : {};
 
-            let priceBlock = '';
-            if (detail.priceRule && Number(detail.priceRule) > 0) {
-                const nowP = Number(detail.priceNow) || (item ? Math.ceil(Number(String(item.price || '0').replace(/[^0-9.-]+/g, ''))) : 0);
-                const ruleP = Math.ceil(Number(detail.priceRule));
-                const delta = nowP ? (ruleP - nowP) : 0;
-                const dSign = delta > 0 ? '+' : (delta < 0 ? '-' : '');
-                const dStr = nowP ? ` (${dSign}$${Math.abs(delta).toLocaleString('en-US')})` : '';
-                priceBlock = `
-                    <div class="bg-slate-950/70 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Retail Price</div>
-                        <div class="flex items-center justify-between text-xs"><span class="text-slate-400">Posted now:</span><span class="font-mono font-bold text-rose-400">${fmtMoney(nowP)}</span></div>
-                        <div class="flex items-center justify-between text-sm"><span class="text-slate-300 font-semibold">By the rule:</span><span class="font-mono font-black text-emerald-400">${fmtMoney(ruleP)}<span class="text-xs font-bold ml-1">${escH(dStr)}</span></span></div>
+            const odModel = detail.outdoorModel || extra.outdoorModel || '';
+            const idModel = detail.indoorModel || extra.indoorModel || '';
+            const id2Model = detail.indoor2Model || extra.indoor2Model || '';
+            const randyRef = detail.randyRef || [extra.sourceTab || '', extra.sourceRowRef ? ('r' + extra.sourceRowRef) : ''].filter(Boolean).join(' · ');
+            const catalogPage = detail.catalogPage || (item && item.page ? ('Page ' + item.page) : '');
+
+            // Multi-issue switcher banner if this system has >1 open issue (Part 3)
+            let multiHtml = '';
+            if (detList.length > 1) {
+                const bannerTxt = window.getAppWording('issue_multi_counter_fmt', '{i} of {n} issues on this system')
+                    .replace('{i}', String(activeSub + 1))
+                    .replace('{n}', String(detList.length));
+                const pills = detList.map((d, si) => {
+                    const isAct = si === activeSub;
+                    return `<button type="button" onclick="window.selectIssueOnSameSystem('${escH(id)}', ${idx}, ${si})" class="px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${isAct ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-amber-200 hover:bg-slate-700 border border-amber-500/40'}">${escH(d.issueId || ('#' + (si + 1)))} &middot; ${escH(d.badge || '')}</button>`;
+                }).join('');
+                multiHtml = `
+                    <div id="issue-multi-banner" class="col-span-full bg-amber-500/15 border border-amber-400/50 rounded-xl p-2.5 flex flex-col gap-1.5">
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">${escH(bannerTxt)}</div>
+                        <div class="flex flex-wrap gap-1.5">${pills}</div>
                     </div>`;
             }
 
-            let specRows = '';
+            // Selling price container (now -> by the rule + diff)
+            const nowP = Number(detail.priceNow) || (item ? Math.ceil(Number(String(item.price || '0').replace(/[^0-9.-]+/g, ''))) : 0);
+            const hasRulePrice = !!(detail.priceRule && Number(detail.priceRule) > 0 && (!perms || perms.use_rule_price === 'yes'));
+            let priceCellHtml = '';
+            if (hasRulePrice) {
+                const ruleP = Math.ceil(Number(detail.priceRule));
+                const delta = nowP ? (ruleP - nowP) : 0;
+                const dSign = delta > 0 ? '+' : (delta < 0 ? '-' : '');
+                const dCls = delta > 0 ? 'text-rose-300' : 'text-emerald-300';
+                const dStr = nowP ? `${dSign}$${Math.abs(delta).toLocaleString('en-US')}` : '';
+                priceCellHtml = `
+                    <div class="flex items-center justify-between text-xs"><span class="text-slate-400">Posted now</span><span class="font-mono font-bold text-rose-300">${nowP ? fmtMoney(nowP) : '—'}</span></div>
+                    <div class="flex items-center justify-between text-sm"><span class="text-slate-200 font-semibold">By the rule</span><span class="font-mono font-black text-emerald-400">${fmtMoney(ruleP)}</span></div>
+                    ${dStr ? `<div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800"><span class="text-slate-400">Difference</span><span class="font-mono font-bold ${dCls}">${escH(dStr)}</span></div>` : ''}`;
+            } else {
+                priceCellHtml = `
+                    <div class="flex items-center justify-between text-xs"><span class="text-slate-400">Posted now</span><span class="font-mono font-bold text-slate-100">${nowP ? fmtMoney(nowP) : 'Price pending'}</span></div>
+                    <div class="text-[11px] text-slate-400">Rule selling price unchanged or pending check</div>`;
+            }
+
+            // AHRI & SEER2 container
+            const itemAhri = item ? String(item.ahri || '').trim() : '';
+            const itemSeer = item ? String(item.seer2 || '').trim() : '';
+            let ahriHtml = '';
             if (detail.ahriNow && detail.ahriLikely && detail.ahriNow !== detail.ahriLikely) {
                 const ad = changeoutHighlightDigitDiff(detail.ahriNow, detail.ahriLikely);
-                specRows += `<div class="flex items-center justify-between text-xs"><span class="text-slate-400">AHRI:</span><span class="font-mono">${ad.left} <span class="text-slate-500 mx-1">&rarr;</span> ${ad.right}</span></div>`;
+                ahriHtml = `<div class="flex items-center justify-between text-xs gap-2"><span class="text-slate-400 shrink-0">AHRI</span><span class="font-mono text-right break-all">${ad.left} <span class="text-slate-500 mx-0.5">&rarr;</span> ${ad.right}</span></div>`;
+            } else {
+                const showAhri = detail.ahriNow || itemAhri;
+                ahriHtml = `<div class="flex items-center justify-between text-xs gap-2"><span class="text-slate-400">AHRI</span><span class="font-mono text-slate-200">${escH(showAhri || '—')}</span></div>`;
             }
+            let seerHtml = '';
             if (detail.seerNow && detail.seerLikely && detail.seerNow !== detail.seerLikely) {
-                specRows += `<div class="flex items-center justify-between text-xs"><span class="text-slate-400">SEER2:</span><span class="font-mono"><span class="text-rose-400 font-black">${escH(detail.seerNow)}</span> <span class="text-slate-500 mx-1">&rarr;</span> <span class="text-emerald-400 font-black">${escH(detail.seerLikely)}</span></span></div>`;
+                seerHtml = `<div class="flex items-center justify-between text-xs gap-2"><span class="text-slate-400">SEER2</span><span class="font-mono"><span class="text-rose-300 font-bold">${escH(detail.seerNow)}</span> <span class="text-slate-500">&rarr;</span> <span class="text-emerald-400 font-black">${escH(detail.seerLikely)}</span></span></div>`;
+            } else if (itemSeer || detail.seerNow) {
+                seerHtml = `<div class="flex items-center justify-between text-xs gap-2"><span class="text-slate-400">SEER2</span><span class="font-mono text-slate-200">${escH(detail.seerNow || itemSeer)}</span></div>`;
             }
-            const specBlock = specRows ? `
-                <div class="bg-slate-950/70 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1.5">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Rating / AHRI</div>
-                    ${specRows}
-                </div>` : '';
 
-            const canUseRule = !!(detail.priceRule || detail.ahriLikely);
-            const useRuleLabel = detail.priceRule
-                ? (detail.ahriLikely ? 'Use rule price &amp; AHRI on this quote' : 'Use the rule price on this quote')
-                : 'Use likely AHRI on this quote';
-            const safeUrl = (detail.sheetUrl && /^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(detail.sheetUrl)) ? detail.sheetUrl : '';
+            // System identity lines
+            const brandStr = item ? String(item.brand || '').trim() : '';
+            const capStr = item ? String(item.capacity || '').trim() : '';
+            const typeStr = item ? String(item.systemType || '').trim() : '';
+            const stageStr = item ? String(item.mechanicalStage || '').trim() : '';
+            const styleStr = item ? String(item.applicationStyle || '').trim() : '';
+            const tierStr = item ? String(item.seriesTier || '').trim() : '';
+            const sysHeadline = [capStr, brandStr, typeStr].filter(Boolean).join(' · ') || id;
+            const sysSub = [tierStr, stageStr, styleStr].filter(Boolean).join(' · ');
 
-            const modal = document.createElement('div');
-            modal.id = 'issue-detail-modal';
-            modal.setAttribute('role', 'dialog');
-            modal.setAttribute('aria-modal', 'true');
-            modal.className = 'fixed inset-0 z-[9995] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4';
-            modal.onclick = e => { if (e.target === modal) window.closeIssueDetailModal(); };
-            modal.innerHTML = `
-                <div class="w-full max-w-md bg-slate-900 border border-amber-500/60 rounded-2xl shadow-2xl p-5 text-slate-100 flex flex-col gap-3">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-300">
-                                <span>&#9888; ${escH(detail.issueId || 'ISSUE')}</span>
-                                <span class="text-slate-500">&middot;</span>
-                                <span class="font-mono text-slate-300">${escH(id)}</span>
+            // What is different + Open Question
+            const whatDiffText = detail.whatDifferent || detail.whatWrong || window.getAppWording('issue_default_summary', 'Pricing check open with Randy.');
+            const qBadgeHtml = detail.questionRef
+                ? `<div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-950/80 border border-sky-500/40 text-sky-300 text-[10px] font-bold">Open: ${escH(detail.questionRef)}</div>`
+                : '';
+
+            // Action buttons (strictly gated by payload.permissions)
+            const canUseRule = !!(
+                ((detail.priceRule && Number(detail.priceRule) > 0) || detail.ahriLikely) &&
+                (!perms || perms.use_rule_price === 'yes')
+            );
+            const useRuleLabel = (detail.priceRule && Number(detail.priceRule) > 0)
+                ? (detail.ahriLikely
+                    ? window.getAppWording('card_btn_use_rule_both', 'Use rule price & AHRI on this quote')
+                    : window.getAppWording('card_btn_use_rule_price', 'Use rule price on this quote'))
+                : window.getAppWording('card_btn_use_ahri', 'Use catalog AHRI / SEER2 on this quote');
+            const safeUrl = (
+                detail.sheetUrl &&
+                /^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(detail.sheetUrl) &&
+                (!perms || perms.issue_sheet_link === 'yes')
+            ) ? detail.sheetUrl : '';
+            const openSheetLabel = window.getAppWording('card_btn_open_sheet', 'Open Issues row');
+            const closeLabel = window.getAppWording('card_btn_close', 'Close');
+            const prevLabel = window.getAppWording('card_btn_prev', 'Back');
+            const nextLabel = window.getAppWording('card_btn_next', 'Next');
+
+            // Navigation state (Issue X of Y, Q3: stop at ends)
+            const ctx = window.ISSUE_CARD_CTX;
+            const navLen = (ctx && Array.isArray(ctx.navList)) ? ctx.navList.length : 1;
+            const navPos = (ctx && typeof ctx.navIndex === 'number' && ctx.navIndex >= 0) ? ctx.navIndex : 0;
+            const counterTxt = window.getAppWording('card_counter_fmt', 'Issue {i} of {n}')
+                .replace('{i}', String(navPos + 1))
+                .replace('{n}', String(Math.max(1, navLen)));
+            const atStart = navPos <= 0;
+            const atEnd = navPos >= navLen - 1;
+
+            // Reuse existing modal shell if stepping Next/Back so window geometry stays untouched!
+            let modal = document.getElementById('issue-detail-modal');
+            let panel = document.getElementById('issue-detail-panel');
+            const isNew = !modal || !panel;
+            if (isNew) {
+                if (modal) modal.remove();
+                modal = document.createElement('div');
+                modal.id = 'issue-detail-modal';
+                modal.setAttribute('role', 'dialog');
+                modal.setAttribute('aria-modal', 'true');
+                modal.className = 'fixed inset-0 z-[9995] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4';
+                modal.onclick = e => { if (e.target === modal) window.closeIssueDetailModal(); };
+                panel = document.createElement('div');
+                panel.id = 'issue-detail-panel';
+                panel.className = 'w-[94vw] max-w-2xl bg-slate-900 border border-amber-500/60 rounded-2xl shadow-2xl text-slate-100 flex flex-col overflow-hidden';
+                panel.innerHTML = `
+                    <div id="issue-detail-header" class="bg-slate-950 border-b border-amber-500/30 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                        <div id="issue-detail-title-wrap" class="min-w-0 flex-1"></div>
+                        <button type="button" onclick="window.closeIssueDetailModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded cursor-pointer shrink-0" title="${escH(closeLabel)}">&times;</button>
+                    </div>
+                    <div id="issue-detail-body" class="p-3 sm:p-4 flex-1 min-h-0 overflow-y-auto custom-scrollbar"></div>
+                    <div id="issue-detail-footer" class="pl-3 sm:pl-4 pr-9 py-2.5 border-t border-slate-800 bg-slate-950/90 flex flex-wrap items-center justify-between gap-2 shrink-0"></div>
+                `;
+                modal.appendChild(panel);
+                document.body.appendChild(modal);
+            }
+
+            // Populate Header (big issue ID + issue type + Price Book ID)
+            const titleWrap = document.getElementById('issue-detail-title-wrap');
+            if (titleWrap) {
+                titleWrap.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-sm sm:text-base font-black text-amber-300 tracking-wide truncate">&#9888; ${escH(detail.badge || 'Pricing issue')}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 font-mono text-[11px] font-bold text-amber-200">${escH(detail.issueId || 'ISSUE')}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] font-bold text-slate-200">${escH(id)}</span>
+                    </div>`;
+            }
+
+            // Populate Container/Grid Body
+            const bodyEl = document.getElementById('issue-detail-body');
+            if (bodyEl) {
+                bodyEl.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${multiHtml}
+                        <div data-issue-cell="whatDifferent" class="col-span-full bg-amber-950/40 border border-amber-500/45 rounded-xl p-3">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-1">What Is Different</div>
+                            <div class="text-xs sm:text-sm font-semibold text-amber-50 leading-relaxed break-words">${escH(whatDiffText)}</div>
+                            ${qBadgeHtml}
+                        </div>
+                        <div data-issue-cell="system" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">System</div>
+                            <div class="text-xs sm:text-sm font-bold text-white break-words">${escH(sysHeadline)}</div>
+                            ${sysSub ? `<div class="text-[11px] text-slate-300 break-words">${escH(sysSub)}</div>` : ''}
+                            <div class="text-[11px] font-mono text-slate-400">Price Book ID: <span class="text-slate-200 font-bold">${escH(id)}</span></div>
+                        </div>
+                        <div data-issue-cell="price" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Selling Price</div>
+                            ${priceCellHtml}
+                        </div>
+                        <div data-issue-cell="ahri" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">AHRI &amp; Rating</div>
+                            ${ahriHtml}
+                            ${seerHtml}
+                        </div>
+                        <div data-issue-cell="models" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Models</div>
+                            <div class="text-xs text-slate-200 break-all"><span class="text-slate-400">OD:</span> <span class="font-mono">${escH(odModel || '—')}</span></div>
+                            <div class="text-xs text-slate-200 break-all"><span class="text-slate-400">ID:</span> <span class="font-mono">${escH(idModel || '—')}</span></div>
+                            ${id2Model ? `<div class="text-xs text-slate-200 break-all"><span class="text-slate-400">ID 2:</span> <span class="font-mono">${escH(id2Model)}</span></div>` : ''}
+                        </div>
+                        <div data-issue-cell="whereToCheck" class="col-span-full bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Randy's Sheet</div>
+                                <div class="text-xs font-mono text-slate-200 break-words mt-0.5">${escH(randyRef || '—')}</div>
                             </div>
-                            <div class="text-sm font-bold text-white mt-0.5">${escH(sysTitle)}</div>
-                        </div>
-                        <button type="button" onclick="window.closeIssueDetailModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded cursor-pointer">&times;</button>
-                    </div>
-                    <div class="bg-amber-950/40 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-100 leading-relaxed">
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-0.5">${escH(detail.badge || 'Pricing issue')}</div>
-                        <div>${escH(detail.whatWrong || 'Pricing check open with office.')}</div>
-                    </div>
-                    ${priceBlock}
-                    ${specBlock}
-                    <div class="flex flex-col gap-2 pt-2 border-t border-slate-800">
-                        ${canUseRule ? `<button type="button" id="btn-use-rule-price" onclick="window.applyIssueRulePriceToQuote('${escH(id)}', ${idx})" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold tracking-wide shadow cursor-pointer transition-colors">&#10003; ${useRuleLabel}</button>` : ''}
-                        <div class="flex items-center justify-between gap-2">
-                            ${safeUrl ? `<a id="link-open-issue-row" href="${escH(safeUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-xs font-bold transition-colors">Open Issues row (${escH(detail.issueId || 'Sheet')}) &#8599;</a>` : ''}
-                            <button type="button" onclick="window.closeIssueDetailModal()" class="py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-bold cursor-pointer">Close</button>
+                            <div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Catalog Page / Book</div>
+                                <div class="text-xs font-mono text-slate-200 break-words mt-0.5">${escH(catalogPage || '—')}</div>
+                            </div>
                         </div>
                     </div>
-                </div>`;
-            document.body.appendChild(modal);
+                    <div class="flex flex-wrap items-center gap-2 mt-3">
+                        ${canUseRule ? `<button type="button" id="btn-use-rule-price" onclick="window.applyIssueRulePriceToQuote('${escH(id)}', ${idx}, ${activeSub})" class="flex-1 min-w-[190px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold tracking-wide shadow cursor-pointer transition-colors">&#10003; ${escH(useRuleLabel)}</button>` : ''}
+                        ${safeUrl ? `<a id="link-open-issue-row" href="${escH(safeUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-[160px] text-center py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-xs font-bold transition-colors">${escH(openSheetLabel)} (${escH(detail.issueId || 'Sheet')}) &#8599;</a>` : ''}
+                    </div>`;
+            }
+
+            // Populate Sticky Footer (Back / Issue X of Y / Next / Close)
+            const footerEl = document.getElementById('issue-detail-footer');
+            if (footerEl) {
+                footerEl.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="issue-nav-prev" onclick="window.stepIssueDetailModal(-1)" ${atStart ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${atStart ? 'bg-slate-900 border-slate-800 text-slate-600 cursor-not-allowed opacity-50' : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-100 cursor-pointer'}">&larr; ${escH(prevLabel)}</button>
+                        <span id="issue-nav-counter" class="text-xs font-mono font-bold text-amber-300 px-1.5">${escH(counterTxt)}</span>
+                        <button type="button" id="issue-nav-next" onclick="window.stepIssueDetailModal(1)" ${atEnd ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${atEnd ? 'bg-slate-900 border-slate-800 text-slate-600 cursor-not-allowed opacity-50' : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-100 cursor-pointer'}">${escH(nextLabel)} &rarr;</button>
+                    </div>
+                    <button type="button" id="issue-btn-close" onclick="window.closeIssueDetailModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer">${escH(closeLabel)}</button>`;
+            }
+
+            if (isNew && typeof window.initAppWindow === 'function') {
+                window.initAppWindow(panel, {
+                    winId: 'issue-detail',
+                    headerId: 'issue-detail-header',
+                    isPanel: true,
+                    defaultWidth: 660,
+                    defaultHeight: 700,
+                    closeFn: () => window.closeIssueDetailModal()
+                });
+            }
+            if (!issueCardEscHandler) {
+                issueCardEscHandler = e => { if (e.key === 'Escape') window.closeIssueDetailModal(); };
+                document.addEventListener('keydown', issueCardEscHandler);
+            }
+        };
+
+        window.openIssueBadgePopup = function (pbId, absIdx, navOpts) {
+            const id = String(pbId || '').trim();
+            navOpts = navOpts || {};
+            const detList = window.getSystemIssueDetailsList(id);
+            const perms = window.HVAC_PERMISSIONS;
+            const canSeeDetails = detList.length > 0 && (!perms || perms.issue_card_details === 'yes' || perms.bell_issues === 'yes');
+            if (!canSeeDetails) {
+                const techMsg = window.getAppWording('tech_badge_note', '\u26a0 Pricing issue \u2014 let Randy know');
+                if (typeof showToast === 'function') showToast(techMsg);
+                else alert(techMsg);
+                return;
+            }
+
+            const source = navOpts.source || 'grid';
+            let navList = Array.isArray(navOpts.navList) && navOpts.navList.length ? navOpts.navList : null;
+            if (!navList) {
+                navList = buildGridFlaggedList();
+            }
+            const reqSub = typeof navOpts.subIdx === 'number' ? navOpts.subIdx : 0;
+            let navIndex = navList.findIndex(e => e.pbId === id && (navOpts.issueId ? e.issueId === navOpts.issueId : (e.subIdx || 0) === reqSub));
+            if (navIndex < 0) navIndex = navList.findIndex(e => e.pbId === id);
+            if (navIndex < 0) {
+                const idxFallback = (typeof absIdx === 'number' && absIdx >= 0) ? absIdx : HVAC_DATABASE.findIndex(it => it && String(it.sourceRow) === id);
+                navList = [{ pbId: id, absIdx: idxFallback, issueId: (detList[0] && detList[0].issueId) || '', subIdx: 0 }];
+                navIndex = 0;
+            }
+
+            const canvasScrollEl = document.getElementById('canvasScrollContainer') || null;
+            window.ISSUE_CARD_CTX = {
+                source: source,
+                bellState: navOpts.bellState || null,
+                gridScrollY: window.scrollY || document.documentElement.scrollTop || 0,
+                canvasScrollEl: canvasScrollEl,
+                canvasScrollTop: canvasScrollEl ? canvasScrollEl.scrollTop : 0,
+                navList: navList,
+                navIndex: navIndex
+            };
+
+            const existing = document.getElementById('issue-detail-modal');
+            if (existing) existing.remove();
+            window.renderIssueDetailModal(id, absIdx, reqSub);
         };
 
         document.addEventListener("DOMContentLoaded", () => {
@@ -4388,6 +4683,10 @@
                 window.CHANGEOUT_USER = result.user;
                 window.renderAuthUserPill();
             }
+            window.HVAC_PERMISSIONS = (result.permissions && typeof result.permissions === 'object' && !Array.isArray(result.permissions)) ? result.permissions : null;
+            window.HVAC_WORDING = (result.wording && typeof result.wording === 'object' && !Array.isArray(result.wording)) ? result.wording : {};
+            window.HVAC_FIELD_CATALOG = Array.isArray(result.fieldCatalog) ? result.fieldCatalog : [];
+            window.HVAC_EXTRA_FIELDS_BY_ID = (result.extraFieldsById && typeof result.extraFieldsById === 'object' && !Array.isArray(result.extraFieldsById)) ? result.extraFieldsById : {};
             HVAC_DATABASE = (Array.isArray(result.data) ? result.data : []).map(row => ({
                 sourceRow: row[0],
                 site: row[1],
@@ -4416,6 +4715,14 @@
             window.HVAC_PRICE_CHANGES = (result.priceChanges && typeof result.priceChanges === 'object' && !Array.isArray(result.priceChanges)) ? result.priceChanges : {};
             window.HVAC_ISSUES = (result.issues && typeof result.issues === 'object' && !Array.isArray(result.issues)) ? result.issues : {};
             window.HVAC_ISSUE_DETAILS = (result.issueDetails && typeof result.issueDetails === 'object' && !Array.isArray(result.issueDetails)) ? result.issueDetails : {};
+            // Multi-issue list per ID (multi-issue script), with seamless fallback to single-detail map
+            if (result.issueDetailsById && typeof result.issueDetailsById === 'object' && !Array.isArray(result.issueDetailsById)) {
+                window.HVAC_ISSUE_DETAILS_LIST = result.issueDetailsById;
+            } else {
+                const fbList = {};
+                Object.keys(window.HVAC_ISSUE_DETAILS).forEach(k => { fbList[k] = [window.HVAC_ISSUE_DETAILS[k]]; });
+                window.HVAC_ISSUE_DETAILS_LIST = fbList;
+            }
             window.HVAC_ALERTS = result.alerts || null;
             renderGrid();
             processAuditFlags();
@@ -7294,7 +7601,7 @@
             return {
                 format: 'platts-proposal-config',
                 schemaVersion: 1,
-                appVersion: 'v10.18.00',
+                appVersion: 'v10.19.00',
                 exportedAt:
                     new Date().toISOString(),
 
@@ -7488,7 +7795,7 @@
             link.href = url;
 
             link.download =
-                `platts_config_v10.18.00_${stamp}.json`;
+                `platts_config_v10.19.00_${stamp}.json`;
 
             document.body.appendChild(link);
 
@@ -7833,19 +8140,34 @@
 
                 let labelHtml = '';
                 if (isIncludedAllowance) {
+                    const iaSettingsLine = (isChecked && typeof window.getIncludedAllowanceSettingsLine === 'function')
+                        ? window.getIncludedAllowanceSettingsLine(item.label)
+                        : '';
                     labelHtml = `
-                <div class="flex items-center">
-                    <span 
-                        class="smart-scope-label font-semibold ${labelColor} cursor-pointer hover:underline decoration-dotted underline-offset-2" 
-                        style="font-size: ${propSettings.brandFont || 12}px"
-                        data-label="${window.escapePage2HeaderHtml(item.label)}" onclick="event.preventDefault(); event.stopPropagation(); window.openIncludedAllowanceScopeModal(this.dataset.label)"
-                    >
-                        ${displayLabel}
-                    </span>
-                    <button type="button" data-label="${window.escapePage2HeaderHtml(item.label)}" onclick="event.preventDefault(); event.stopPropagation(); window.openIncludedAllowanceScopeModal(this.dataset.label)" class="ml-1.5 text-slate-400 hover:text-white transition-colors" title="Configure Scope">
-                        <i data-lucide="settings-2" class="w-3.5 h-3.5 inline-block"></i>
-                    </button>
-                    ${noteIconHtml}
+                <div class="flex flex-col min-w-0">
+                    <div class="flex items-center">
+                        <span 
+                            class="smart-scope-label font-semibold ${labelColor} cursor-pointer hover:underline decoration-dotted underline-offset-2" 
+                            style="font-size: ${propSettings.brandFont || 12}px"
+                            data-label="${window.escapePage2HeaderHtml(item.label)}" onclick="event.preventDefault(); event.stopPropagation(); window.openIncludedAllowanceScopeModal(this.dataset.label)"
+                        >
+                            ${displayLabel}
+                        </span>
+                        <button type="button" data-label="${window.escapePage2HeaderHtml(item.label)}" onclick="event.preventDefault(); event.stopPropagation(); window.openIncludedAllowanceScopeModal(this.dataset.label)" class="ml-1.5 text-slate-400 hover:text-white transition-colors" title="Configure Scope">
+                            <i data-lucide="settings-2" class="w-3.5 h-3.5 inline-block"></i>
+                        </button>
+                        ${noteIconHtml}
+                    </div>
+                    ${iaSettingsLine ? `
+                        <button
+                            type="button"
+                            class="ia-settings-summary-line text-[10px] text-slate-400 hover:text-blue-300 text-left leading-tight mt-0.5 cursor-pointer"
+                            title="Open Scope Configuration"
+                            data-label="${window.escapePage2HeaderHtml(item.label)}" onclick="event.preventDefault(); event.stopPropagation(); window.openIncludedAllowanceScopeModal(this.dataset.label)"
+                        >
+                            ${window.escapePage2HeaderHtml(iaSettingsLine)}
+                        </button>
+                    ` : ''}
                 </div>
             `;
                 } else {
@@ -8327,6 +8649,46 @@
             return true;
         };
 
+        window.getIncludedAllowanceSettingsLine = function (label) {
+            if (!window.isIncludedAllowanceItem(label)) return '';
+            const state = window.ensureIncludedAllowanceState(label);
+            if (!state.selected) return '';
+            const meta = window.INCLUDED_ALLOWANCE_ITEMS[label] || {};
+            const getW = (k, fb) => typeof window.getAppWording === 'function' ? window.getAppWording(k, fb) : fb;
+            const locMap = { 'condenser': 'Condenser', 'air-handler': 'Air Handler', 'both': 'Both', 'custom': 'Custom' };
+            const discMap = { 'non-fused': 'Non-Fused', 'fused': 'Fused', 'breaker': 'Breaker Disconnect', 'custom': 'Custom' };
+            const placeMap = {
+                'inline': getW('smart_scope_build_into', 'Build into scope'),
+                'end': getW('smart_scope_end_of_scope', 'End of installation scope'),
+                'separate': getW('smart_scope_separate_line', 'Separate scope line'),
+                'internal': getW('smart_scope_internal_only', 'Internal note only')
+            };
+
+            const parts = [];
+            parts.push(locMap[state.location] || state.location || 'Condenser');
+            if (meta.type === 'disconnect') {
+                parts.push(discMap[state.disconnectType] || state.disconnectType || 'Non-Fused');
+            }
+            const hasNote = !!(state.customNote && state.customNote.trim() !== '');
+            // Show placement ONLY when there is a custom note (I-47: placement moves only the note)
+            if (hasNote) {
+                parts.push(placeMap[state.scopePlacement] || getW('smart_scope_inline_note', 'Inline with item'));
+            }
+            if (meta.type === 'disconnect') {
+                const whipSel = !!(window.proposalAppState.includedAllowances &&
+                    window.proposalAppState.includedAllowances['Electrical Whip (High Voltage)'] &&
+                    window.proposalAppState.includedAllowances['Electrical Whip (High Voltage)'].selected);
+                parts.push(whipSel ? getW('smart_scope_whip_yes', 'whip: Yes') : getW('smart_scope_whip_no', 'whip: No'));
+            } else if (meta.type === 'whip') {
+                const discSel = !!(window.proposalAppState.includedAllowances &&
+                    window.proposalAppState.includedAllowances['Non-Fused Disconnect Box'] &&
+                    window.proposalAppState.includedAllowances['Non-Fused Disconnect Box'].selected);
+                parts.push(discSel ? 'disconnect: Yes' : 'disconnect: No');
+            }
+            parts.push(hasNote ? getW('smart_scope_note_set', 'note: custom') : getW('smart_scope_note_none', 'note: none'));
+            return parts.join(' \u00b7 ');
+        };
+
         window.openIncludedAllowanceFinancialModal = function (label) {
             const state = window.ensureIncludedAllowanceState(label);
             if (state.selected) return;
@@ -8336,57 +8698,73 @@
                 overlay = document.createElement('div');
                 overlay.id = 'ia-financial-modal';
                 overlay.className = 'fixed inset-0 z-[9999] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center hidden p-4';
+                overlay.onclick = e => { if (e.target === overlay) window.closeIncludedAllowanceModal(); };
                 document.body.appendChild(overlay);
             }
 
             overlay.innerHTML = `
-        <div class="bg-slate-800 border border-slate-600 rounded-lg shadow-2xl w-full max-w-sm p-6 transform transition-all">
-            <h3 class="text-lg font-bold text-white mb-1">Allowance Treatment</h3>
-            <div class="text-sm text-slate-400 mb-4 font-semibold">${window.escapePage2HeaderHtml(label)}</div>
-            
-            <div class="grid grid-cols-2 gap-4 mb-5 text-sm">
-                <div class="bg-slate-900/50 p-2.5 rounded border border-slate-700/50">
-                    <div class="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Stored Allowance</div>
-                    <div class="text-emerald-400 font-bold">$${state.allowance}</div>
+        <div id="ia-financial-panel" class="bg-slate-800 border border-slate-600 rounded-xl shadow-2xl w-full max-w-sm flex flex-col overflow-hidden">
+            <div id="ia-financial-header" class="flex items-center justify-between px-4 py-3 border-b border-slate-700 bg-slate-900 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-white uppercase tracking-wider truncate">Allowance Treatment</h3>
+                    <div class="text-xs text-slate-400 font-semibold truncate">${window.escapePage2HeaderHtml(label)}</div>
                 </div>
-                <div class="bg-slate-900/50 p-2.5 rounded border border-slate-700/50">
-                    <div class="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Price Source</div>
-                    <div class="text-blue-300 font-bold capitalize">${state.priceSource.replace('-', ' ')}</div>
-                </div>
+                <button type="button" onclick="window.closeIncludedAllowanceModal()" class="text-slate-400 hover:text-white text-lg font-bold px-1.5 cursor-pointer shrink-0" title="Close">&times;</button>
             </div>
+            <div class="p-5 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                <div class="grid grid-cols-2 gap-4 mb-5 text-sm">
+                    <div class="bg-slate-900/50 p-2.5 rounded border border-slate-700/50">
+                        <div class="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Stored Allowance</div>
+                        <div class="text-emerald-400 font-bold">$${state.allowance}</div>
+                    </div>
+                    <div class="bg-slate-900/50 p-2.5 rounded border border-slate-700/50">
+                        <div class="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Price Source</div>
+                        <div class="text-blue-300 font-bold capitalize">${state.priceSource.replace('-', ' ')}</div>
+                    </div>
+                </div>
 
-            <div class="space-y-3">
-                <label class="flex items-center gap-3 cursor-pointer group">
-                    <input type="radio" name="ia_fin_opt" value="retained" ${state.credit === 0 ? 'checked' : ''} class="w-4 h-4 text-blue-500 bg-slate-900 border-slate-600 focus:ring-blue-500 focus:ring-offset-slate-800">
-                    <span class="text-slate-300 font-medium group-hover:text-white transition-colors">Allowance Retained</span>
-                </label>
-                
-                <label class="flex items-center gap-3 cursor-pointer group">
-                    <input type="radio" name="ia_fin_opt" value="full" ${state.credit === state.allowance ? 'checked' : ''} class="w-4 h-4 text-blue-500 bg-slate-900 border-slate-600 focus:ring-blue-500 focus:ring-offset-slate-800">
-                    <span class="text-slate-300 font-medium group-hover:text-white transition-colors">Full Credit <span class="text-rose-400 font-bold ml-1">-$${state.allowance}</span></span>
-                </label>
-                
-                <label class="flex items-center gap-3 cursor-pointer group">
-                    <input type="radio" name="ia_fin_opt" value="custom" ${state.credit > 0 && state.credit !== state.allowance ? 'checked' : ''} class="w-4 h-4 text-blue-500 bg-slate-900 border-slate-600 focus:ring-blue-500 focus:ring-offset-slate-800">
-                    <span class="text-slate-300 font-medium group-hover:text-white transition-colors">Custom Credit</span>
-                </label>
-                
-                <div id="ia_fin_custom_wrap" class="${state.credit > 0 && state.credit !== state.allowance ? '' : 'hidden'} pl-7 pt-1">
-                    <div class="relative">
-                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold">$</span>
-                        <input type="number" id="ia_fin_custom_val" value="${state.credit > 0 && state.credit !== state.allowance ? state.credit : ''}" min="0" step="1" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 pl-6 text-white font-bold focus:outline-none focus:border-blue-500" placeholder="0">
+                <div class="space-y-3">
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <input type="radio" name="ia_fin_opt" value="retained" ${state.credit === 0 ? 'checked' : ''} class="w-4 h-4 text-blue-500 bg-slate-900 border-slate-600 focus:ring-blue-500 focus:ring-offset-slate-800">
+                        <span class="text-slate-300 font-medium group-hover:text-white transition-colors">Allowance Retained</span>
+                    </label>
+                    
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <input type="radio" name="ia_fin_opt" value="full" ${state.credit === state.allowance ? 'checked' : ''} class="w-4 h-4 text-blue-500 bg-slate-900 border-slate-600 focus:ring-blue-500 focus:ring-offset-slate-800">
+                        <span class="text-slate-300 font-medium group-hover:text-white transition-colors">Full Credit <span class="text-rose-400 font-bold ml-1">-$${state.allowance}</span></span>
+                    </label>
+                    
+                    <label class="flex items-center gap-3 cursor-pointer group">
+                        <input type="radio" name="ia_fin_opt" value="custom" ${state.credit > 0 && state.credit !== state.allowance ? 'checked' : ''} class="w-4 h-4 text-blue-500 bg-slate-900 border-slate-600 focus:ring-blue-500 focus:ring-offset-slate-800">
+                        <span class="text-slate-300 font-medium group-hover:text-white transition-colors">Custom Credit</span>
+                    </label>
+                    
+                    <div id="ia_fin_custom_wrap" class="${state.credit > 0 && state.credit !== state.allowance ? '' : 'hidden'} pl-7 pt-1">
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold">$</span>
+                            <input type="number" id="ia_fin_custom_val" value="${state.credit > 0 && state.credit !== state.allowance ? state.credit : ''}" min="0" step="1" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-1.5 pl-6 text-white font-bold focus:outline-none focus:border-blue-500" placeholder="0">
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-700">
-                <button type="button" onclick="window.closeIncludedAllowanceModal()" class="px-4 py-2 text-sm font-bold text-slate-400 hover:text-white transition-colors">Cancel</button>
-                <button type="button" data-label="${window.escapePage2HeaderHtml(label)}" onclick="window.applyIncludedAllowanceFinancial(this.dataset.label)" class="px-4 py-2 text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors shadow-lg shadow-blue-500/20">Apply</button>
+            <div class="flex items-center justify-end gap-3 px-5 py-3 border-t border-slate-700 bg-slate-900/70 shrink-0">
+                <button type="button" onclick="window.closeIncludedAllowanceModal()" class="px-4 py-2 text-sm font-bold text-slate-400 hover:text-white transition-colors cursor-pointer">Cancel</button>
+                <button type="button" data-label="${window.escapePage2HeaderHtml(label)}" onclick="window.applyIncludedAllowanceFinancial(this.dataset.label)" class="px-4 py-2 text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white rounded transition-colors shadow-lg shadow-blue-500/20 cursor-pointer">Apply</button>
             </div>
         </div>
     `;
 
             overlay.classList.remove('hidden');
+            if (typeof window.initAppWindow === 'function') {
+                window.initAppWindow(document.getElementById('ia-financial-panel'), {
+                    winId: 'ia-financial-modal',
+                    headerId: 'ia-financial-header',
+                    isPanel: true,
+                    defaultWidth: 400,
+                    defaultHeight: 420,
+                    closeFn: () => window.closeIncludedAllowanceModal()
+                });
+            }
 
             const radios = overlay.querySelectorAll('input[name="ia_fin_opt"]');
             const customWrap = overlay.querySelector('#ia_fin_custom_wrap');
@@ -8421,24 +8799,42 @@
         window.openIncludedAllowanceScopeModal = function (label) {
             const state = window.ensureIncludedAllowanceState(label);
             const meta = window.INCLUDED_ALLOWANCE_ITEMS[label];
+            const getW = (k, fb) => typeof window.getAppWording === 'function' ? window.getAppWording(k, fb) : fb;
+            const escH = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
             let overlay = document.getElementById('ia-scope-modal');
             if (!overlay) {
                 overlay = document.createElement('div');
                 overlay.id = 'ia-scope-modal';
                 overlay.className = 'fixed inset-0 z-[9999] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center hidden p-4 overflow-y-auto';
+                overlay.onclick = e => { if (e.target === overlay) window.closeIncludedAllowanceModal(); };
                 document.body.appendChild(overlay);
             }
 
-            let isDisconnect = meta.type === 'disconnect';
-            let isWhip = meta.type === 'whip';
+            const isDisconnect = meta.type === 'disconnect';
+            const isWhip = meta.type === 'whip';
+            const hasNote = !!(state.customNote && state.customNote.trim() !== '');
+            const whipAlreadySel = !!(window.proposalAppState.includedAllowances &&
+                window.proposalAppState.includedAllowances['Electrical Whip (High Voltage)'] &&
+                window.proposalAppState.includedAllowances['Electrical Whip (High Voltage)'].selected);
+            const discAlreadySel = !!(window.proposalAppState.includedAllowances &&
+                window.proposalAppState.includedAllowances['Non-Fused Disconnect Box'] &&
+                window.proposalAppState.includedAllowances['Non-Fused Disconnect Box'].selected);
+
+            const placementHint = getW('smart_scope_placement_hint', 'Placement applies to the note');
+            const placementEmptyHint = getW('smart_scope_placement_empty_hint', 'Add a custom note to choose where it appears');
 
             overlay.innerHTML = `
-        <div class="bg-slate-800 border border-slate-600 rounded-lg shadow-2xl w-full max-w-md p-6 my-auto transform transition-all">
-            <h3 class="text-lg font-bold text-white mb-1">Scope Configuration</h3>
-            <div class="text-sm text-slate-400 mb-5 font-semibold">${window.escapePage2HeaderHtml(label)}</div>
-            
-            <div class="space-y-4">
+        <div id="ia-scope-panel" class="bg-slate-800 border border-slate-600 rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden">
+            <div id="ia-scope-header" class="flex items-center justify-between px-4 py-3 border-b border-slate-700 bg-slate-900 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-white uppercase tracking-wider truncate">Scope Configuration</h3>
+                    <div class="text-xs text-slate-400 font-semibold truncate">${window.escapePage2HeaderHtml(label)}</div>
+                </div>
+                <button type="button" onclick="window.closeIncludedAllowanceModal()" class="text-slate-400 hover:text-white text-lg font-bold px-1.5 cursor-pointer shrink-0" title="Close">&times;</button>
+            </div>
+
+            <div class="p-5 flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-4">
                 <div>
                     <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Location</label>
                     <select id="ia_scope_loc" class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500">
@@ -8466,9 +8862,10 @@
                     <textarea id="ia_scope_note" rows="2" class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500" placeholder="Optional details...">${window.escapePage2HeaderHtml(state.customNote || '')}</textarea>
                 </div>
 
-                <div>
-                    <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Scope Note Placement</label>
-                    <select id="ia_scope_placement" class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500">
+                <div id="ia_scope_placement_wrap" class="${hasNote ? '' : 'opacity-60'} transition-opacity">
+                    <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-1">Scope Note Placement</label>
+                    <div id="ia_scope_placement_hint" class="text-[11px] text-amber-300/90 mb-1.5">${escH(placementHint)}${hasNote ? '' : (' — ' + escH(placementEmptyHint))}</div>
+                    <select id="ia_scope_placement" ${hasNote ? '' : 'disabled'} class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500 ${hasNote ? '' : 'cursor-not-allowed bg-slate-900/50 text-slate-500'}">
                         <option value="inline" ${state.scopePlacement === 'inline' ? 'selected' : ''}>Build Into Scope</option>
                         <option value="end" ${state.scopePlacement === 'end' ? 'selected' : ''}>End of Installation Scope</option>
                         <option value="separate" ${state.scopePlacement === 'separate' ? 'selected' : ''}>Separate Scope Line</option>
@@ -8481,11 +8878,11 @@
                     <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-2">Electrical Whip also required?</label>
                     <div class="flex gap-4">
                         <label class="flex items-center gap-2 cursor-pointer group">
-                            <input type="radio" name="ia_link_whip" value="yes" class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
+                            <input type="radio" name="ia_link_whip" value="yes" ${whipAlreadySel ? 'checked' : ''} class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
                             <span class="text-sm font-medium text-slate-300 group-hover:text-white">Yes</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer group">
-                            <input type="radio" name="ia_link_whip" value="no" checked class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
+                            <input type="radio" name="ia_link_whip" value="no" ${whipAlreadySel ? '' : 'checked'} class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
                             <span class="text-sm font-medium text-slate-300 group-hover:text-white">No</span>
                         </label>
                     </div>
@@ -8497,11 +8894,11 @@
                     <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-2">New Disconnect also required?</label>
                     <div class="flex gap-4">
                         <label class="flex items-center gap-2 cursor-pointer group">
-                            <input type="radio" name="ia_link_disc" value="yes" class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
+                            <input type="radio" name="ia_link_disc" value="yes" ${discAlreadySel ? 'checked' : ''} class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
                             <span class="text-sm font-medium text-slate-300 group-hover:text-white">Yes</span>
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer group">
-                            <input type="radio" name="ia_link_disc" value="no" checked class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
+                            <input type="radio" name="ia_link_disc" value="no" ${discAlreadySel ? '' : 'checked'} class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
                             <span class="text-sm font-medium text-slate-300 group-hover:text-white">No</span>
                         </label>
                     </div>
@@ -8509,14 +8906,41 @@
                 ` : ''}
             </div>
 
-            <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-700">
-                <button type="button" onclick="window.closeIncludedAllowanceModal()" class="px-4 py-2 text-sm font-bold text-slate-400 hover:text-white transition-colors">Cancel</button>
-                <button type="button" data-label="${window.escapePage2HeaderHtml(label)}" onclick="window.saveIncludedAllowanceScope(this.dataset.label)" class="px-4 py-2 text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded transition-colors shadow-lg shadow-emerald-500/20">Save</button>
+            <div class="flex items-center justify-end gap-3 pl-5 pr-9 py-3 border-t border-slate-700 bg-slate-900/70 shrink-0">
+                <button type="button" onclick="window.closeIncludedAllowanceModal()" class="px-4 py-2 text-sm font-bold text-slate-400 hover:text-white transition-colors cursor-pointer">Cancel</button>
+                <button type="button" data-label="${window.escapePage2HeaderHtml(label)}" onclick="window.saveIncludedAllowanceScope(this.dataset.label)" class="px-4 py-2 text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded transition-colors shadow-lg shadow-emerald-500/20 cursor-pointer">Save</button>
             </div>
         </div>
     `;
 
             overlay.classList.remove('hidden');
+            if (typeof window.initAppWindow === 'function') {
+                window.initAppWindow(document.getElementById('ia-scope-panel'), {
+                    winId: 'ia-scope-modal',
+                    headerId: 'ia-scope-header',
+                    isPanel: true,
+                    defaultWidth: 460,
+                    defaultHeight: 600,
+                    closeFn: () => window.closeIncludedAllowanceModal()
+                });
+            }
+
+            // Live enable/disable Scope Note Placement as custom note is typed/cleared (I-47)
+            const noteEl = document.getElementById('ia_scope_note');
+            const placeEl = document.getElementById('ia_scope_placement');
+            const placeWrap = document.getElementById('ia_scope_placement_wrap');
+            const hintEl = document.getElementById('ia_scope_placement_hint');
+            if (noteEl && placeEl && placeWrap && hintEl) {
+                const syncPlacementUI = () => {
+                    const filled = noteEl.value.trim() !== '';
+                    placeEl.disabled = !filled;
+                    placeEl.classList.toggle('cursor-not-allowed', !filled);
+                    placeEl.classList.toggle('text-slate-500', !filled);
+                    placeWrap.classList.toggle('opacity-60', !filled);
+                    hintEl.textContent = filled ? placementHint : (placementHint + ' \u2014 ' + placementEmptyHint);
+                };
+                noteEl.addEventListener('input', syncPlacementUI);
+            }
         };
 
         window.saveIncludedAllowanceScope = function (label) {
@@ -16575,6 +16999,7 @@
             const itemsToRender = appState.hideFiltered
                 ? itemsToShow
                 : rawItems.filter(it => !isPend(it)).concat(rawItems.filter(isPend));
+            window.LAST_RENDERED_GRID_ITEMS = itemsToRender;
 
             const existingWarning = document.getElementById("limited-view-warning");
             if (existingWarning) existingWarning.remove();
@@ -16929,7 +17354,7 @@
                                         const escIss = sysIssue.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                                         const pbIdRaw = String((item && item.sourceRow) || '').trim();
                                         const safePbId = /^[A-Za-z0-9_-]{1,24}$/.test(pbIdRaw) ? pbIdRaw : '';
-                                        issueBadgeHtml = `<div class="mt-0.5 flex items-center justify-center w-full px-1"><button type="button" class="issue-badge inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full border border-amber-500/60 bg-amber-950/75 hover:bg-amber-900/90 text-amber-300 font-bold leading-tight truncate max-w-full cursor-pointer transition-colors" style="font-size: 0.52em;" title="${escIss}" data-issue-pbid="${safePbId}" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openIssueBadgePopup === 'function') window.openIssueBadgePopup(this.dataset.issuePbid, ${absoluteIndex});">&#9888; ${escIss}</button></div>`;
+                                        issueBadgeHtml = `<div class="mt-0.5 flex items-center justify-center w-full px-1"><button type="button" class="issue-badge inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full border border-amber-500/60 bg-amber-950/75 hover:bg-amber-900/90 text-amber-300 font-bold leading-tight truncate max-w-full cursor-pointer transition-colors" style="font-size: 0.52em;" title="${escIss}" data-issue-pbid="${safePbId}" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openIssueBadgePopup === 'function') window.openIssueBadgePopup(this.dataset.issuePbid, ${absoluteIndex}, { source: 'grid' });">&#9888; ${escIss}</button></div>`;
                                     }
 
                                     formattedValue = `
@@ -17941,7 +18366,7 @@
             const payload = {
                 format: 'platts-layout-profile',
                 schemaVersion: 1,
-                appVersion: 'v10.18.00',
+                appVersion: 'v10.19.00',
                 profileName: name,
                 exportedAt: new Date().toISOString(),
                 layoutState: profiles[name]
@@ -17950,7 +18375,7 @@
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", `platts_layout_${safeName}_v10.18.00_${stamp}.json`);
+            dl.setAttribute("download", `platts_layout_${safeName}_v10.19.00_${stamp}.json`);
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
@@ -17969,7 +18394,7 @@
             const payload = {
                 format: 'platts-layout-vault',
                 schemaVersion: 1,
-                appVersion: 'v10.18.00',
+                appVersion: 'v10.19.00',
                 exportedAt: new Date().toISOString(),
                 profileCount: pCount,
                 profiles: profiles
@@ -17978,7 +18403,7 @@
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", `platts_layout_vault_v10.18.00_${stamp}.json`);
+            dl.setAttribute("download", `platts_layout_vault_v10.19.00_${stamp}.json`);
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
@@ -21327,11 +21752,11 @@
                 card.className = card.className.replace(/gap-\d+(\.\d+)?/g, '').replace(/p-\d+(\.\d+)?/g, '');
                 card.classList.add(gapClass, padClass);
 
-                let alignClass = "text-left items-start";
-                if (settings.overallAlign === 'Center') alignClass = "text-center items-center";
-                if (settings.overallAlign === 'Right') alignClass = "text-right items-end";
-                card.className = card.className.replace(/text-left|text-center|text-right|items-start|items-center|items-end/g, '').trim();
-                card.classList.add(...alignClass.split(' '));
+                let textAlignClass = "text-left";
+                if (settings.overallAlign === 'Center') textAlignClass = "text-center";
+                if (settings.overallAlign === 'Right') textAlignClass = "text-right";
+                card.className = card.className.replace(/text-left|text-center|text-right|items-start|items-center|items-end|items-stretch/g, '').trim();
+                card.classList.add(textAlignClass, 'items-stretch', 'w-full', 'min-w-0');
 
                 const ident = card.querySelector('.audit-id-region');
                 if (ident) ident.style.fontSize = settings.identityFontSize + 'px';
@@ -21412,20 +21837,62 @@
             }
         }
 
-        function openAuditModal() {
+        window.captureBellModalState = function () {
+            const content = document.getElementById('audit-modal-content');
+            const openGroups = [];
+            if (content) {
+                content.querySelectorAll('details.audit-issue-group[open]').forEach(d => {
+                    if (d.dataset.groupLabel) openGroups.push(d.dataset.groupLabel);
+                });
+            }
+            return {
+                scrollTop: content ? content.scrollTop : 0,
+                openGroups: openGroups
+            };
+        };
+
+        window.openIssueFromBell = function (pbId, absIdx, subIdx) {
+            const bellState = window.captureBellModalState();
+            const navList = Array.isArray(window.LAST_BELL_ISSUES_NAV_LIST) ? window.LAST_BELL_ISSUES_NAV_LIST.slice() : null;
+            const dets = typeof window.getSystemIssueDetailsList === 'function' ? window.getSystemIssueDetailsList(pbId) : [];
+            const canOpenCard = dets.length > 0 && (!window.HVAC_PERMISSIONS || window.HVAC_PERMISSIONS.issue_card_details === 'yes' || window.HVAC_PERMISSIONS.bell_issues === 'yes');
+            if (!canOpenCard) {
+                if (typeof window.jumpToIssueSystem === 'function') window.jumpToIssueSystem(pbId, false);
+                return;
+            }
+            if (typeof closeAuditModal === 'function') closeAuditModal();
+            if (typeof window.openIssueBadgePopup === 'function') {
+                window.openIssueBadgePopup(pbId, absIdx, {
+                    source: 'bell',
+                    bellState: bellState,
+                    navList: navList,
+                    subIdx: typeof subIdx === 'number' ? subIdx : 0
+                });
+            }
+        };
+
+        function openAuditModal(opts) {
+            opts = opts || {};
             const content = document.getElementById('audit-modal-content');
             if (!content) return;
             content.innerHTML = '';
 
+            const getW = (k, fb) => typeof window.getAppWording === 'function' ? window.getAppWording(k, fb) : fb;
+            const hdrTitle = document.querySelector('#audit-modal-header h3');
+            if (hdrTitle) hdrTitle.textContent = getW('bell_title', 'Pricing Alerts & Issues');
+
+            const perms = window.HVAC_PERMISSIONS;
+            const showIssuesInBell = !perms || perms.bell_issues === 'yes';
             const newSystems = window.HVAC_ALERTS && window.HVAC_ALERTS.systems ? window.HVAC_ALERTS.systems : [];
             const alertMessages = window.HVAC_ALERTS && window.HVAC_ALERTS.alerts ? window.HVAC_ALERTS.alerts : [];
             const structuredEvents = window.HVAC_ALERTS && window.HVAC_ALERTS.events ? window.HVAC_ALERTS.events : [];
             const totalAlerts = window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
 
-            // Prompts no. 33 Part C & no. 44: Group cost-free checker Issue notes with expandable system list + tap-to-jump
+            // Prompts no. 33 Part C, no. 44, no. 51 (Part 4 & Part 5): Group open pricing issues with 3-line mobile-safe rows & bell nav order
             const issueItemsByLabel = {};
             let issueCount = 0;
-            if (typeof HVAC_DATABASE !== 'undefined' && Array.isArray(HVAC_DATABASE) && typeof window.getSystemIssue === 'function') {
+            window.LAST_BELL_ISSUES_NAV_LIST = [];
+            if (showIssuesInBell && typeof HVAC_DATABASE !== 'undefined' && Array.isArray(HVAC_DATABASE) && typeof window.getSystemIssue === 'function') {
                 HVAC_DATABASE.forEach((it, absIdx) => {
                     const iss = window.getSystemIssue(it);
                     if (iss) {
@@ -21436,64 +21903,98 @@
                 });
             }
 
+            const restoreGroups = (opts.restoreState && Array.isArray(opts.restoreState.openGroups)) ? opts.restoreState.openGroups : null;
+
             if (issueCount > 0) {
                 const escIss = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 const fmtUsd = v => '$' + Math.round(Number(v) || 0).toLocaleString('en-US');
                 const sortedLabels = Object.keys(issueItemsByLabel).sort((a, b) => issueItemsByLabel[b].length - issueItemsByLabel[a].length);
                 const breakdownHtml = sortedLabels.map((lbl, gIdx) => {
                     const list = issueItemsByLabel[lbl];
+                    const isOpen = restoreGroups ? restoreGroups.includes(lbl) : (gIdx === 0);
                     const rowsHtml = list.map(entry => {
                         const it = entry.item;
                         const pbId = String(it.sourceRow || '').trim();
                         const safeId = /^[A-Za-z0-9_-]{1,24}$/.test(pbId) ? pbId : '';
-                        const det = typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(pbId) : null;
+                        const detList = typeof window.getSystemIssueDetailsList === 'function' ? window.getSystemIssueDetailsList(pbId) : [];
+                        const det = detList[0] || (typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(pbId) : null);
+
+                        // Append to bell nav list in exact rendered order (flattening multi-issue systems)
+                        if (detList.length > 1) {
+                            detList.forEach((d, si) => window.LAST_BELL_ISSUES_NAV_LIST.push({ pbId, absIdx: entry.absIdx, issueId: d.issueId || '', subIdx: si }));
+                        } else {
+                            window.LAST_BELL_ISSUES_NAV_LIST.push({ pbId, absIdx: entry.absIdx, issueId: (det && det.issueId) || '', subIdx: 0 });
+                        }
+
                         const desc = [it.capacity, it.brand, it.mechanicalStage, it.applicationStyle, it.systemType].filter(Boolean).join(' ');
-                        let subLine = '';
+                        const ahriVal = String((det && det.ahriNow) || it.ahri || '').trim();
+
+                        // Line 1: system + Price Book ID + AHRI (wraps cleanly on 390px phone)
+                        const line1Parts = [escIss(desc || pbId), `<span class="text-slate-300 font-mono">${escIss(pbId)}</span>`];
+                        if (ahriVal) line1Parts.push(`<span class="text-sky-300/90 font-mono">AHRI ${escIss(ahriVal)}</span>`);
+                        const line1Html = `<div class="text-[11px] font-semibold text-slate-100 leading-snug whitespace-normal break-words">${line1Parts.join(' <span class="text-slate-500">&middot;</span> ')}</div>`;
+
+                        // Line 2: issue ID + selling price now -> by the rule (with delta)
+                        let line2Html = '';
                         if (det) {
-                            const parts = [];
-                            if (det.issueId) parts.push(`<span class="text-amber-300 font-bold">${escIss(det.issueId)}</span>`);
+                            const l2 = [];
+                            if (det.issueId) l2.push(`<span class="text-amber-300 font-bold">${escIss(det.issueId)}</span>`);
+                            if (detList.length > 1) l2.push(`<span class="px-1 py-0.2 rounded bg-amber-500/20 text-amber-200 text-[9px] font-bold">+${detList.length - 1} more</span>`);
                             if (det.priceRule && Number(det.priceRule) > 0) {
                                 const pNow = Number(det.priceNow) || Math.ceil(Number(String(it.price || '0').replace(/[^0-9.-]+/g, '')));
-                                parts.push(`<span class="text-rose-300">${fmtUsd(pNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${fmtUsd(det.priceRule)}</span>`);
+                                const pRule = Math.ceil(Number(det.priceRule));
+                                const diff = pNow ? (pRule - pNow) : 0;
+                                const diffStr = pNow ? ` (${diff >= 0 ? '+' : '-'}$${Math.abs(diff).toLocaleString('en-US')})` : '';
+                                l2.push(`<span class="text-rose-300">${fmtUsd(pNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${fmtUsd(pRule)}</span><span class="text-slate-400">${escIss(diffStr)}</span>`);
                             } else if (det.ahriNow && det.ahriLikely) {
-                                parts.push(`AHRI <span class="text-rose-300">${escIss(det.ahriNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${escIss(det.ahriLikely)}</span>`);
+                                l2.push(`AHRI <span class="text-rose-300">${escIss(det.ahriNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${escIss(det.ahriLikely)}</span>`);
                             } else if (det.seerNow && det.seerLikely) {
-                                parts.push(`<span class="text-rose-300">${escIss(det.seerNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${escIss(det.seerLikely)}</span> SEER2`);
+                                l2.push(`<span class="text-rose-300">${escIss(det.seerNow)}</span> &rarr; <span class="text-emerald-300 font-bold">${escIss(det.seerLikely)}</span> SEER2`);
+                            } else if (det.priceNow) {
+                                l2.push(`Posted <span class="text-slate-200">${fmtUsd(det.priceNow)}</span>`);
                             }
-                            if (parts.length) subLine = `<div class="text-[10px] font-mono text-slate-300 mt-0.5">${parts.join(' &middot; ')}</div>`;
+                            if (l2.length) line2Html = `<div class="text-[10px] font-mono text-slate-300 mt-0.5 leading-snug whitespace-normal break-words">${l2.join(' &middot; ')}</div>`;
                         }
-                        return `<button type="button" class="audit-issue-sys-row w-full text-left px-2 py-1.5 rounded bg-slate-800/75 hover:bg-slate-700/90 border border-slate-700/70 transition-colors cursor-pointer flex items-center justify-between gap-2" data-pb-id="${safeId}" onclick="if (typeof window.jumpToIssueSystem === 'function') window.jumpToIssueSystem(this.dataset.pbId, ${det ? 'true' : 'false'});">
+
+                        // Line 3: plain-English what is different (wraps cleanly, never cut off)
+                        const whatDiffLine = det ? (det.whatDifferent || det.whatWrong || '') : '';
+                        const line3Html = whatDiffLine
+                            ? `<div class="text-[11px] text-amber-100/90 mt-0.5 leading-snug whitespace-normal break-words">${escIss(whatDiffLine)}</div>`
+                            : '';
+
+                        return `<div class="audit-issue-sys-row w-full text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/70 transition-colors cursor-pointer flex items-start justify-between gap-2" role="button" tabindex="0" data-pb-id="${safeId}" onclick="window.openIssueFromBell(this.dataset.pbId, ${entry.absIdx}, 0)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.openIssueFromBell(this.dataset.pbId, ${entry.absIdx}, 0);}">
                             <div class="min-w-0 flex-1">
-                                <div class="text-[11px] font-semibold text-slate-100 truncate">${escIss(desc || pbId)} <span class="text-slate-400 font-mono text-[10px]">(${escIss(pbId)})</span></div>
-                                ${subLine}
+                                ${line1Html}
+                                ${line2Html}
+                                ${line3Html}
                             </div>
-                            <span class="text-[10px] text-amber-300 font-bold shrink-0">Jump &#8599;</span>
-                        </button>`;
+                            <button type="button" class="text-[10px] text-amber-300 hover:text-amber-200 font-bold shrink-0 px-1.5 py-0.5 rounded bg-slate-900/70 border border-slate-700 cursor-pointer" title="Jump to grid row" onclick="event.stopPropagation(); if (typeof window.jumpToIssueSystem === 'function') window.jumpToIssueSystem('${safeId}', false);">Grid &#8599;</button>
+                        </div>`;
                     }).join('');
-                    return `<details class="audit-issue-group border-b border-amber-500/20 last:border-b-0 py-1" ${gIdx === 0 ? 'open' : ''}>
-                        <summary class="flex items-center justify-between text-xs text-amber-200/95 cursor-pointer select-none py-0.5 list-none">
-                            <span class="truncate pr-2 font-semibold">&#9888; ${escIss(lbl)}</span>
+                    return `<details class="audit-issue-group w-full border-b border-amber-500/20 last:border-b-0 py-1" data-group-label="${escIss(lbl)}" ${isOpen ? 'open' : ''}>
+                        <summary class="flex items-center justify-between text-xs text-amber-200/95 cursor-pointer select-none py-0.5 list-none w-full">
+                            <span class="pr-2 font-semibold whitespace-normal break-words">&#9888; ${escIss(lbl)}</span>
                             <span class="font-mono font-bold text-amber-300 shrink-0">${list.length} &#9662;</span>
                         </summary>
-                        <div class="mt-1.5 flex flex-col gap-1 pl-1">${rowsHtml}</div>
+                        <div class="mt-1.5 flex flex-col gap-1.5 w-full">${rowsHtml}</div>
                     </details>`;
                 }).join('');
                 content.innerHTML += `
-                <div id="audit-issues-summary" class="audit-grid-card p-3 border-l-4 border-amber-500 bg-amber-950/35 rounded shadow-sm flex flex-col gap-2 mb-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="font-bold text-amber-300 text-xs tracking-wider uppercase">&#9888; Pricing Issues (${issueCount})</div>
+                <div id="audit-issues-summary" class="audit-grid-card w-full min-w-0 p-3 border-l-4 border-amber-500 bg-amber-950/35 rounded shadow-sm flex flex-col gap-2 mb-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 w-full">
+                        <div class="font-bold text-amber-300 text-xs tracking-wider uppercase">&#9888; ${escIss(getW('bell_issues_hdr', 'Open Pricing Issues'))} (${issueCount})</div>
                         <button type="button" id="btn-show-issues-in-grid" onclick="if (typeof window.setIssuesOnly === 'function') window.setIssuesOnly(true, { scrollToFirst: true }); if (typeof closeAuditModal === 'function') closeAuditModal();"
                             class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold rounded shadow-sm cursor-pointer transition-colors shrink-0">
-                            Show issues in grid
+                            ${escIss(getW('bell_show_in_grid_btn', 'Show in grid'))}
                         </button>
                     </div>
-                    <div class="bg-slate-900/60 p-2 rounded border border-amber-500/30 flex flex-col gap-1">${breakdownHtml}</div>
+                    <div class="bg-slate-900/60 p-2 rounded border border-amber-500/30 flex flex-col gap-1 w-full min-w-0">${breakdownHtml}</div>
                 </div>
                 `;
             }
 
             if (totalAlerts === 0 && issueCount === 0) {
-                content.innerHTML = '<div class="text-slate-400 text-center py-8 text-xs font-bold uppercase tracking-widest">No flags detected. Database is clean!</div>';
+                content.innerHTML = '<div class="text-slate-400 text-center py-8 text-xs font-bold uppercase tracking-widest w-full">' + getW('bell_empty', 'No pending price changes or open issues.') + '</div>';
             } else if (totalAlerts > 0) {
                 if (newSystems.length > 0) {
                     newSystems.forEach((sysObj, idx) => {
@@ -21704,6 +22205,11 @@
 
             if (typeof window.initDraggableModal === 'function') {
                 window.initDraggableModal('audit-modal-panel', 'audit-modal-header');
+            }
+            if (opts.restoreState && typeof opts.restoreState.scrollTop === 'number') {
+                const targetTop = opts.restoreState.scrollTop;
+                content.scrollTop = targetTop;
+                requestAnimationFrame(() => { content.scrollTop = targetTop; });
             }
         }
 
@@ -23552,87 +24058,750 @@
             }
         };
 
-        window.initDraggableModal = function (modalId, headerId) {
-            const modal = document.getElementById(modalId);
-            const header = document.getElementById(headerId);
-            if (!modal || !header) return;
-            if (header.dataset.dragInit) return;
-            header.dataset.dragInit = 'true';
+        // =========================================================================
+        // SHARED WINDOW ENGINE (Round B Stage 2A, Prompts no. 51 — Item 1)
+        // Every pop-up gets the exact same features on phone, DeX, and computer:
+        //   - Drag by header · Resize from all 4 edges + all 4 corners (visible SE corner grip)
+        //   - Collapse (−) · Expand (□) · Reset (↺) · Close (×)
+        //   - Viewport clamping (never lost off-screen) · Saved size & place per window & viewport bucket
+        // =========================================================================
+        (function () {
+            const STORAGE_KEY = 'changeout_appwin_geom_v1';
+            const MIN_W_DESKTOP = 280;
+            const MIN_H_OPEN = 150;
+            const registry = new Map();
+            let appwinTopZ = 9990;
 
-            let isDragging = false;
-            let startX, startY, initialLeft, initialTop;
+            function getWording(k, fb) {
+                return (typeof window.getAppWording === 'function') ? window.getAppWording(k, fb) : fb;
+            }
+            function vp() {
+                const vv = window.visualViewport;
+                return {
+                    w: Math.max(300, Math.floor(vv ? vv.width : window.innerWidth)),
+                    h: Math.max(300, Math.floor(vv ? vv.height : window.innerHeight))
+                };
+            }
+            function bucketKey() { return vp().w <= 640 ? 'mobile' : 'desktop'; }
 
-            header.addEventListener('pointerdown', (e) => {
-                if (e.target.closest('button, input, select, textarea, label, a, [role="button"]')) return;
-                isDragging = true;
-                try { header.setPointerCapture(e.pointerId); } catch (err) { }
+            function loadAllGeom() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return { version: 1, windows: {} };
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object' && parsed.windows && typeof parsed.windows === 'object') {
+                        return parsed;
+                    }
+                    // Migrate flat legacy structure if ever present (never wipe)
+                    if (parsed && typeof parsed === 'object') {
+                        return { version: 1, windows: parsed };
+                    }
+                } catch (e) { }
+                return { version: 1, windows: {} };
+            }
+            function saveWindowGeom(winId, state) {
+                if (!winId) return;
+                try {
+                    const all = loadAllGeom();
+                    if (!all.windows[winId] || typeof all.windows[winId] !== 'object') all.windows[winId] = {};
+                    all.windows[winId][bucketKey()] = Object.assign({}, state);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+                } catch (e) { }
+            }
+            function readWindowGeom(winId) {
+                if (!winId) return null;
+                const all = loadAllGeom();
+                const entry = all.windows && all.windows[winId];
+                const b = entry && entry[bucketKey()];
+                return (b && typeof b === 'object') ? b : null;
+            }
+            function clearWindowGeom(winId) {
+                if (!winId) return;
+                try {
+                    const all = loadAllGeom();
+                    if (all.windows && all.windows[winId]) {
+                        delete all.windows[winId][bucketKey()];
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+                    }
+                } catch (e) { }
+            }
 
-                // Remove conflicting classes first (like right-10 if it exists)
-                modal.classList.remove('right-10');
+            function ensureStyles() {
+                if (document.getElementById('appwin-shared-style')) return;
+                const st = document.createElement('style');
+                st.id = 'appwin-shared-style';
+                st.textContent = `
+                    .appwin-panel {
+                        box-sizing: border-box !important;
+                        max-width: calc(100vw - 8px);
+                        max-height: calc(100dvh - 8px);
+                    }
+                    .appwin-panel.appwin-positioned {
+                        position: fixed !important;
+                        margin: 0 !important;
+                        transform: none !important;
+                        right: auto !important;
+                        bottom: auto !important;
+                        max-width: none !important;
+                        max-height: none !important;
+                    }
+                    .hidden .appwin-panel.appwin-positioned,
+                    .appwin-panel.appwin-positioned.hidden {
+                        display: none !important;
+                    }
+                    .appwin-header {
+                        cursor: grab !important;
+                        touch-action: none !important;
+                        user-select: none !important;
+                    }
+                    .appwin-header:active { cursor: grabbing !important; }
+                    .appwin-ctrl-bar {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        flex-shrink: 0;
+                        margin-left: auto;
+                        margin-right: 6px;
+                    }
+                    .appwin-ctrl-btn {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 26px;
+                        height: 26px;
+                        border-radius: 6px;
+                        border: 1px solid rgba(148, 163, 184, 0.25);
+                        background: rgba(30, 41, 59, 0.65);
+                        color: #cbd5e1;
+                        font-size: 13px;
+                        font-weight: 700;
+                        line-height: 1;
+                        cursor: pointer;
+                        padding: 0;
+                        transition: background 0.15s, color 0.15s, border-color 0.15s;
+                    }
+                    .appwin-ctrl-btn:hover, .appwin-ctrl-btn:focus-visible {
+                        background: rgba(51, 65, 85, 0.95);
+                        color: #ffffff;
+                        border-color: rgba(148, 163, 184, 0.6);
+                        outline: none;
+                    }
+                    .appwin-ctrl-btn[data-appwin-action="close"]:hover {
+                        background: rgba(225, 29, 72, 0.85);
+                        border-color: rgba(244, 63, 94, 0.9);
+                        color: #fff;
+                    }
+                    .appwin-panel.appwin-collapsed > :not(.appwin-header):not(.appwin-resize-handle) {
+                        display: none !important;
+                    }
+                    .appwin-panel.appwin-collapsed {
+                        height: auto !important;
+                        min-height: 0 !important;
+                    }
+                    .appwin-panel.appwin-collapsed .appwin-resize-handle {
+                        display: none !important;
+                    }
+                    .appwin-resize-handle {
+                        position: absolute;
+                        z-index: 45;
+                        touch-action: none;
+                        user-select: none;
+                    }
+                    .appwin-edge-n { top: 0; left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
+                    .appwin-edge-s { bottom: 0; left: 10px; right: 26px; height: 5px; cursor: ns-resize; }
+                    .appwin-edge-w { left: 0; top: 10px; bottom: 10px; width: 5px; cursor: ew-resize; }
+                    .appwin-edge-e { right: 0; top: 10px; bottom: 26px; width: 5px; cursor: ew-resize; }
+                    .appwin-corner-nw { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+                    .appwin-corner-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+                    .appwin-corner-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+                    /* High-visibility bottom-right corner grip so every user can see & pull it on phone, DeX, or desktop */
+                    .appwin-grip-se {
+                        right: 0;
+                        bottom: 0;
+                        width: 24px;
+                        height: 24px;
+                        cursor: nwse-resize;
+                        display: flex;
+                        align-items: flex-end;
+                        justify-content: flex-end;
+                        padding: 3px;
+                        border-top-left-radius: 8px;
+                        background: linear-gradient(135deg, transparent 42%, rgba(245, 158, 11, 0.22) 43%, rgba(15, 23, 42, 0.78) 100%);
+                        color: #f59e0b;
+                        transition: background 0.15s, color 0.15s;
+                    }
+                    .appwin-grip-se:hover, .appwin-grip-se:active {
+                        background: linear-gradient(135deg, transparent 35%, rgba(245, 158, 11, 0.45) 36%, rgba(15, 23, 42, 0.92) 100%);
+                        color: #fde68a;
+                    }
+                    .appwin-grip-se svg {
+                        width: 14px;
+                        height: 14px;
+                        display: block;
+                        pointer-events: none;
+                    }
+                `;
+                document.head.appendChild(st);
+            }
 
-                if (modal.style.transform.includes('translate') || modal.style.left.includes('%')) {
-                    const rect = modal.getBoundingClientRect();
-                    modal.style.transform = 'none';
-                    modal.style.right = 'auto';
-                    modal.style.bottom = 'auto';
-                    modal.style.left = rect.left + 'px';
-                    modal.style.top = rect.top + 'px';
+            function clampRect(r, collapsed) {
+                const v = vp();
+                const minW = Math.min(MIN_W_DESKTOP, v.w - 12);
+                const maxW = Math.max(minW, v.w - 8);
+                const maxH = Math.max(MIN_H_OPEN, v.h - 8);
+                let w = Math.max(minW, Math.min(maxW, Math.round(r.width || Math.min(540, v.w - 16))));
+                let h = collapsed ? null : Math.max(MIN_H_OPEN, Math.min(maxH, Math.round(r.height || Math.min(560, v.h - 24))));
+                let l = Math.round(r.left);
+                let t = Math.round(r.top);
+                if (!isFinite(l)) l = Math.round((v.w - w) / 2);
+                if (!isFinite(t)) t = Math.round(Math.max(8, (v.h - (h || 320)) / 2));
+                // Keep at least 80px of header reachable horizontally and header fully visible vertically
+                l = Math.max(-w + 80, Math.min(v.w - 80, l));
+                t = Math.max(4, Math.min(v.h - 44, t));
+                return { left: l, top: t, width: w, height: h };
+            }
+
+            function isVisible(el) {
+                if (!el || !el.isConnected) return false;
+                let cur = el;
+                while (cur && cur !== document.body) {
+                    if (cur.hidden) return false;
+                    if (cur.classList && cur.classList.contains('hidden')) return false;
+                    const cs = window.getComputedStyle(cur);
+                    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+                    cur = cur.parentElement;
                 }
-                startX = e.clientX;
-                startY = e.clientY;
-                initialLeft = parseFloat(modal.style.left) || 0;
-                initialTop = parseFloat(modal.style.top) || 0;
-                e.preventDefault();
-            });
+                return true;
+            }
 
-            header.addEventListener('pointermove', (e) => {
-                if (!isDragging) return;
-                const dx = e.clientX - startX;
-                const dy = e.clientY - startY;
-                let newLeft = initialLeft + dx;
-                let newTop = initialTop + dy;
-                const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-                const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-                const headerRect = header.getBoundingClientRect();
-                newLeft = Math.max(-headerRect.width + 100, Math.min(vw - 100, newLeft));
-                newTop = Math.max(0, Math.min(vh - 40, newTop));
-                modal.style.left = newLeft + 'px';
-                modal.style.top = newTop + 'px';
-            });
+            function findOrBuildHeader(panel, opts) {
+                let header = null;
+                if (opts.headerId) header = document.getElementById(opts.headerId);
+                if (!header && opts.headerSelector) header = panel.querySelector(opts.headerSelector);
+                if (!header) {
+                    const first = panel.firstElementChild;
+                    if (first && (first.querySelector('h2, h3, button') || /head|title/i.test(first.className || ''))) {
+                        header = first;
+                    }
+                }
+                if (!header) {
+                    header = document.createElement('div');
+                    header.className = 'flex items-center justify-between px-4 py-2.5 border-b border-slate-700 bg-slate-900 text-white shrink-0';
+                    const titleEl = panel.querySelector('h2, h3');
+                    const titleTxt = (opts.title || (titleEl ? titleEl.textContent.trim() : 'Window'));
+                    if (titleEl && titleEl.parentElement === panel) titleEl.remove();
+                    const span = document.createElement('span');
+                    span.className = 'text-xs font-bold uppercase tracking-wider truncate';
+                    span.textContent = titleTxt;
+                    header.appendChild(span);
+                    panel.insertBefore(header, panel.firstChild);
+                }
+                header.classList.add('appwin-header');
+                return header;
+            }
 
-            const endDrag = (e) => {
-                if (!isDragging) return;
-                isDragging = false;
-                try { header.releasePointerCapture(e.pointerId); } catch (err) { }
+            function injectChrome(panel, header, ctx) {
+                // Hide legacy single-purpose size toggle button so controls stay uniform & non-duplicated
+                const legacyBtn = header.querySelector('[id$="-size-btn"]');
+                if (legacyBtn) legacyBtn.style.display = 'none';
+
+                let ctrlBar = header.querySelector(':scope > .appwin-ctrl-bar, .appwin-ctrl-bar');
+                if (ctrlBar) return ctrlBar;
+
+                // Ensure header is flex row with space-between so controls sit cleanly on the right
+                const hcs = window.getComputedStyle(header);
+                if (hcs.display !== 'flex') {
+                    header.style.display = 'flex';
+                    header.style.alignItems = 'center';
+                    header.style.justifyContent = 'space-between';
+                }
+
+                ctrlBar = document.createElement('div');
+                ctrlBar.className = 'appwin-ctrl-bar';
+                ctrlBar.addEventListener('pointerdown', e => e.stopPropagation());
+
+                const mkBtn = (action, label, title) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'appwin-ctrl-btn';
+                    b.dataset.appwinAction = action;
+                    b.setAttribute('aria-label', title);
+                    b.title = title;
+                    b.textContent = label;
+                    return b;
+                };
+
+                const btnReset = mkBtn('reset', '↺', getWording('win_reset_title', 'Reset window size and place'));
+                const btnCollapse = mkBtn('collapse', '−', 'Collapse / Uncollapse');
+                const btnExpand = mkBtn('expand', '□', 'Expand / Restore');
+
+                btnReset.addEventListener('click', e => { e.stopPropagation(); ctx.reset(); });
+                btnCollapse.addEventListener('click', e => { e.stopPropagation(); ctx.toggleCollapse(); });
+                btnExpand.addEventListener('click', e => { e.stopPropagation(); ctx.toggleExpand(); });
+
+                ctrlBar.appendChild(btnReset);
+                ctrlBar.appendChild(btnCollapse);
+                ctrlBar.appendChild(btnExpand);
+
+                // Find existing close button in header, or append a uniform Close button if none
+                let existingClose = null;
+                const btns = Array.from(header.querySelectorAll('button'));
+                for (let i = btns.length - 1; i >= 0; i--) {
+                    const b = btns[i];
+                    if (b.style.display === 'none' || b.closest('.appwin-ctrl-bar')) continue;
+                    const oc = (b.getAttribute('onclick') || '') + ' ' + (b.id || '') + ' ' + (b.title || '') + ' ' + (b.getAttribute('aria-label') || '');
+                    if (/close|cancel|toggleCodeModal|toggleProposalSettings|dp-close|mpl-close/i.test(oc) || b.textContent.trim() === '×' || b.querySelector('[data-lucide="x"]')) {
+                        existingClose = b;
+                        break;
+                    }
+                }
+                if (existingClose) {
+                    existingClose.parentElement.insertBefore(ctrlBar, existingClose);
+                } else {
+                    if (typeof ctx.closeFn === 'function') {
+                        const btnClose = mkBtn('close', '×', getWording('card_btn_close', 'Close'));
+                        btnClose.addEventListener('click', e => { e.stopPropagation(); ctx.closeFn(); });
+                        ctrlBar.appendChild(btnClose);
+                    }
+                    header.appendChild(ctrlBar);
+                }
+                ctx.btnCollapse = btnCollapse;
+                ctx.btnExpand = btnExpand;
+                return ctrlBar;
+            }
+
+            function injectResizeHandles(panel, ctx) {
+                if (panel.querySelector(':scope > .appwin-grip-se')) return;
+                const dirs = [
+                    { dir: 'n', cls: 'appwin-resize-handle appwin-edge-n' },
+                    { dir: 's', cls: 'appwin-resize-handle appwin-edge-s' },
+                    { dir: 'w', cls: 'appwin-resize-handle appwin-edge-w' },
+                    { dir: 'e', cls: 'appwin-resize-handle appwin-edge-e' },
+                    { dir: 'nw', cls: 'appwin-resize-handle appwin-corner-nw' },
+                    { dir: 'ne', cls: 'appwin-resize-handle appwin-corner-ne' },
+                    { dir: 'sw', cls: 'appwin-resize-handle appwin-corner-sw' },
+                    { dir: 'se', cls: 'appwin-resize-handle appwin-grip-se' }
+                ];
+                dirs.forEach(d => {
+                    const h = document.createElement('div');
+                    h.className = d.cls;
+                    h.dataset.appwinGrip = d.dir;
+                    if (d.dir === 'se') {
+                        h.title = 'Drag corner to resize';
+                        h.setAttribute('aria-label', 'Resize window');
+                        h.innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="3" x2="3" y2="12"/><line x1="12" y1="7.5" x2="7.5" y2="12"/><line x1="12" y1="11.5" x2="11.5" y2="12"/></svg>';
+                    }
+                    h.addEventListener('pointerdown', e => {
+                        if (ctx.state.collapsed) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        ctx.isInteracting = true;
+                        ctx.materializeFixed();
+                        const rect = panel.getBoundingClientRect();
+                        const startX = e.clientX, startY = e.clientY;
+                        const orig = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+                        try { h.setPointerCapture(e.pointerId); } catch (err) { }
+                        const onMove = ev => {
+                            const dx = ev.clientX - startX;
+                            const dy = ev.clientY - startY;
+                            const v = vp();
+                            const minW = Math.min(MIN_W_DESKTOP, v.w - 12);
+                            let nl = orig.left, nt = orig.top, nw = orig.width, nh = orig.height;
+                            if (d.dir.includes('e')) nw = Math.max(minW, Math.min(v.w - orig.left - 4, orig.width + dx));
+                            if (d.dir.includes('s')) nh = Math.max(MIN_H_OPEN, Math.min(v.h - orig.top - 4, orig.height + dy));
+                            if (d.dir.includes('w')) {
+                                const maxLeft = orig.left + orig.width - minW;
+                                nl = Math.max(4, Math.min(maxLeft, orig.left + dx));
+                                nw = orig.width + (orig.left - nl);
+                            }
+                            if (d.dir.includes('n')) {
+                                const maxTop = orig.top + orig.height - MIN_H_OPEN;
+                                nt = Math.max(4, Math.min(maxTop, orig.top + dy));
+                                nh = orig.height + (orig.top - nt);
+                            }
+                            ctx.state.expanded = false;
+                            ctx.applyRect({ left: nl, top: nt, width: nw, height: nh }, false);
+                        };
+                        const onUp = ev => {
+                            h.removeEventListener('pointermove', onMove);
+                            h.removeEventListener('pointerup', onUp);
+                            h.removeEventListener('pointercancel', onUp);
+                            try { h.releasePointerCapture(ev.pointerId); } catch (err) { }
+                            ctx.isInteracting = false;
+                            ctx.persist();
+                        };
+                        h.addEventListener('pointermove', onMove);
+                        h.addEventListener('pointerup', onUp);
+                        h.addEventListener('pointercancel', onUp);
+                    });
+                    panel.appendChild(h);
+                });
+            }
+
+            window.initAppWindow = function (target, opts) {
+                ensureStyles();
+                opts = opts || {};
+                const el = typeof target === 'string' ? document.getElementById(target) : target;
+                if (!el) return null;
+
+                // If target is a full-screen overlay backdrop, wrap its inner card as the window panel
+                let panel = el;
+                if (opts.panelSelector) {
+                    const inner = el.querySelector(opts.panelSelector);
+                    if (inner) panel = inner;
+                } else if (el.classList.contains('inset-0') && el.firstElementChild && !opts.isPanel) {
+                    panel = el.firstElementChild;
+                }
+
+                const winId = opts.winId || panel.id || el.id || ('win_' + Math.random().toString(36).slice(2, 8));
+                if (panel.dataset.appwinId === winId && registry.has(winId)) {
+                    const existing = registry.get(winId);
+                    if (existing.panel === panel) {
+                        const vis = isVisible(panel);
+                        if (vis && !existing.wasVisible && !existing.isInteracting) {
+                            existing.syncOnOpen();
+                        }
+                        existing.wasVisible = vis;
+                        return existing;
+                    }
+                }
+
+                panel.dataset.appwinId = winId;
+                panel.classList.add('appwin-panel');
+                if (!panel.style.position && window.getComputedStyle(panel).position === 'static') {
+                    panel.style.position = 'relative';
+                }
+                // Ensure flex-column so resized height stretches scrollable body cleanly
+                if (window.getComputedStyle(panel).display !== 'flex') {
+                    panel.style.display = 'flex';
+                    panel.style.flexDirection = 'column';
+                }
+                panel.style.overflow = 'hidden';
+
+                const header = findOrBuildHeader(panel, opts);
+
+                // Ensure main body container can flex & scroll when resized vertically
+                const bodyCandidates = Array.from(panel.children).filter(ch => ch !== header && !ch.classList.contains('appwin-resize-handle'));
+                if (bodyCandidates.length === 1) {
+                    bodyCandidates[0].style.flex = '1 1 auto';
+                    bodyCandidates[0].style.minHeight = '0';
+                    if (!bodyCandidates[0].style.overflowY) bodyCandidates[0].style.overflowY = 'auto';
+                } else if (bodyCandidates.length > 1) {
+                    const mainBody = bodyCandidates.find(c => /overflow-y|scroll|body|content/i.test(c.className + ' ' + c.id)) || bodyCandidates[0];
+                    if (mainBody) {
+                        mainBody.style.flex = '1 1 auto';
+                        mainBody.style.minHeight = '0';
+                        mainBody.style.overflowY = 'auto';
+                    }
+                }
+
+                const ctx = {
+                    winId: winId,
+                    panel: panel,
+                    overlay: panel !== el ? el : null,
+                    header: header,
+                    closeFn: opts.closeFn || null,
+                    defaultWidth: opts.defaultWidth || null,
+                    defaultHeight: opts.defaultHeight || null,
+                    state: { left: null, top: null, width: null, height: null, collapsed: false, expanded: false, preExpand: null, preCollapseHeight: null },
+                    btnCollapse: null,
+                    btnExpand: null,
+                    wasVisible: false,
+                    isInteracting: false,
+
+                    materializeFixed() {
+                        const rect = panel.getBoundingClientRect();
+                        panel.classList.remove('right-10', 'h-[85dvh]', 'h-[75dvh]', 'h-[70dvh]', 'h-[60dvh]', 'h-[40dvh]', 'h-[36dvh]', 'h-[35dvh]', 'h-[32dvh]', 'max-h-[85vh]', 'max-h-[92dvh]');
+                        panel.classList.add('appwin-positioned');
+                        const c = clampRect({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, ctx.state.collapsed);
+                        ctx.applyRect(c, ctx.state.collapsed);
+                    },
+
+                    applyRect(r, collapsed) {
+                        const c = clampRect(r, !!collapsed);
+                        panel.classList.add('appwin-positioned');
+                        panel.style.left = c.left + 'px';
+                        panel.style.top = c.top + 'px';
+                        panel.style.width = c.width + 'px';
+                        if (collapsed) {
+                            panel.classList.add('appwin-collapsed');
+                            panel.style.height = 'auto';
+                        } else {
+                            panel.classList.remove('appwin-collapsed');
+                            panel.style.height = c.height + 'px';
+                            ctx.state.height = c.height;
+                        }
+                        ctx.state.left = c.left;
+                        ctx.state.top = c.top;
+                        ctx.state.width = c.width;
+                        ctx.updateButtons();
+                    },
+
+                    updateButtons() {
+                        if (ctx.btnCollapse) {
+                            ctx.btnCollapse.textContent = ctx.state.collapsed ? '+' : '−';
+                            ctx.btnCollapse.title = ctx.state.collapsed ? 'Uncollapse' : 'Collapse';
+                        }
+                        if (ctx.btnExpand) {
+                            ctx.btnExpand.textContent = ctx.state.expanded ? '❐' : '□';
+                            ctx.btnExpand.title = ctx.state.expanded ? 'Restore size' : 'Expand';
+                        }
+                    },
+
+                    persist() {
+                        saveWindowGeom(winId, {
+                            left: ctx.state.left,
+                            top: ctx.state.top,
+                            width: ctx.state.width,
+                            height: ctx.state.collapsed ? (ctx.state.preCollapseHeight || ctx.state.height) : ctx.state.height,
+                            collapsed: !!ctx.state.collapsed,
+                            expanded: !!ctx.state.expanded
+                        });
+                    },
+
+                    toggleCollapse() {
+                        if (!panel.classList.contains('appwin-positioned')) ctx.materializeFixed();
+                        if (!ctx.state.collapsed) {
+                            ctx.state.preCollapseHeight = ctx.state.height || Math.round(panel.getBoundingClientRect().height);
+                            ctx.state.collapsed = true;
+                            ctx.applyRect(ctx.state, true);
+                        } else {
+                            ctx.state.collapsed = false;
+                            const targetH = ctx.state.preCollapseHeight || ctx.defaultHeight || Math.min(540, vp().h - 32);
+                            ctx.applyRect(Object.assign({}, ctx.state, { height: targetH }), false);
+                        }
+                        ctx.persist();
+                    },
+
+                    toggleExpand() {
+                        if (!panel.classList.contains('appwin-positioned')) ctx.materializeFixed();
+                        const v = vp();
+                        if (ctx.state.collapsed) ctx.state.collapsed = false;
+                        if (!ctx.state.expanded) {
+                            ctx.state.preExpand = { left: ctx.state.left, top: ctx.state.top, width: ctx.state.width, height: ctx.state.height };
+                            const ew = Math.round(v.w * 0.94);
+                            const eh = Math.round(v.h * 0.90);
+                            ctx.state.expanded = true;
+                            ctx.applyRect({ left: Math.round((v.w - ew) / 2), top: Math.round((v.h - eh) / 2), width: ew, height: eh }, false);
+                        } else {
+                            ctx.state.expanded = false;
+                            const prev = ctx.state.preExpand || ctx.computeDefaultRect();
+                            ctx.applyRect(prev, false);
+                        }
+                        ctx.persist();
+                    },
+
+                    computeDefaultRect() {
+                        const v = vp();
+                        const isMob = v.w <= 640;
+                        const defW = isMob ? Math.round(v.w * 0.94) : Math.min(ctx.defaultWidth || 560, v.w - 24);
+                        const defH = isMob ? Math.round(v.h * 0.84) : Math.min(ctx.defaultHeight || Math.round(v.h * 0.80), v.h - 24);
+                        return {
+                            left: Math.round((v.w - defW) / 2),
+                            top: Math.round(Math.max(12, (v.h - defH) / 2)),
+                            width: defW,
+                            height: defH
+                        };
+                    },
+
+                    reset() {
+                        clearWindowGeom(winId);
+                        ctx.state.collapsed = false;
+                        ctx.state.expanded = false;
+                        ctx.state.preExpand = null;
+                        ctx.state.preCollapseHeight = null;
+                        panel.classList.remove('appwin-collapsed');
+                        const def = ctx.computeDefaultRect();
+                        ctx.applyRect(def, false);
+                    },
+
+                    bringToFront() {
+                        appwinTopZ += 1;
+                        if (ctx.overlay && ctx.overlay.style) ctx.overlay.style.zIndex = String(appwinTopZ);
+                        panel.style.zIndex = String(appwinTopZ + 1);
+                    },
+
+                    syncOnOpen() {
+                        ctx.bringToFront();
+                        const saved = readWindowGeom(winId);
+                        if (saved && isFinite(saved.width)) {
+                            ctx.state.collapsed = !!saved.collapsed;
+                            ctx.state.expanded = !!saved.expanded;
+                            ctx.state.preCollapseHeight = saved.height || ctx.defaultHeight || null;
+                            if (saved.expanded) {
+                                const v = vp();
+                                const ew = Math.round(v.w * 0.94), eh = Math.round(v.h * 0.90);
+                                ctx.applyRect({ left: Math.round((v.w - ew) / 2), top: Math.round((v.h - eh) / 2), width: ew, height: eh }, ctx.state.collapsed);
+                            } else {
+                                ctx.applyRect(saved, ctx.state.collapsed);
+                            }
+                        } else if (isVisible(panel)) {
+                            // Clamp initial position inside viewport if floating
+                            const rect = panel.getBoundingClientRect();
+                            const v = vp();
+                            if (rect.width > 0 && (rect.right > v.w || rect.bottom > v.h || rect.left < 0 || rect.top < 0 || opts.defaultWidth)) {
+                                const def = ctx.computeDefaultRect();
+                                const useW = opts.defaultWidth ? def.width : Math.min(rect.width, v.w - 16);
+                                const useH = opts.defaultHeight ? def.height : Math.min(Math.max(rect.height, MIN_H_OPEN), v.h - 20);
+                                ctx.applyRect({
+                                    left: Math.round((v.w - useW) / 2),
+                                    top: Math.round(Math.max(8, (v.h - useH) / 2)),
+                                    width: useW,
+                                    height: useH
+                                }, false);
+                            }
+                        }
+                    },
+
+                    clampNow() {
+                        if (!isVisible(panel)) return;
+                        if (panel.classList.contains('appwin-positioned')) {
+                            ctx.applyRect(ctx.state, ctx.state.collapsed);
+                        }
+                    }
+                };
+
+                injectChrome(panel, header, ctx);
+                injectResizeHandles(panel, ctx);
+
+                // Drag by header
+                if (!header.dataset.appwinDragBound) {
+                    header.dataset.appwinDragBound = '1';
+                    let dragging = false, sx = 0, sy = 0, il = 0, it = 0;
+                    header.addEventListener('pointerdown', e => {
+                        if (e.target.closest('button, input, select, textarea, label, a, [role="button"], .appwin-ctrl-bar')) return;
+                        dragging = true;
+                        ctx.isInteracting = true;
+                        ctx.bringToFront();
+                        ctx.materializeFixed();
+                        sx = e.clientX; sy = e.clientY;
+                        il = ctx.state.left || 0; it = ctx.state.top || 0;
+                        try { header.setPointerCapture(e.pointerId); } catch (err) { }
+                        e.preventDefault();
+                    });
+                    header.addEventListener('pointermove', e => {
+                        if (!dragging) return;
+                        ctx.applyRect({
+                            left: il + (e.clientX - sx),
+                            top: it + (e.clientY - sy),
+                            width: ctx.state.width,
+                            height: ctx.state.height
+                        }, ctx.state.collapsed);
+                    });
+                    const endDrag = e => {
+                        if (!dragging) return;
+                        dragging = false;
+                        ctx.isInteracting = false;
+                        try { header.releasePointerCapture(e.pointerId); } catch (err) { }
+                        ctx.persist();
+                    };
+                    header.addEventListener('pointerup', endDrag);
+                    header.addEventListener('pointercancel', endDrag);
+                    // Double-click header toggles expand (standard window shortcut)
+                    header.addEventListener('dblclick', e => {
+                        if (e.target.closest('button, input, select, textarea, label, a, .appwin-ctrl-bar')) return;
+                        ctx.toggleExpand();
+                    });
+                }
+
+                registry.set(winId, ctx);
+                ctx.syncOnOpen();
+                ctx.wasVisible = isVisible(panel);
+                return ctx;
             };
 
-            header.addEventListener('pointerup', endDrag);
-            header.addEventListener('pointercancel', endDrag);
-
-            // Recovery listener for orientation changes
-            window.addEventListener('resize', () => {
-                if (modal.style.top && modal.style.display !== 'none' && !modal.classList.contains('hidden')) {
-                    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-                    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-                    let currentLeft = parseFloat(modal.style.left) || 0;
-                    let currentTop = parseFloat(modal.style.top) || 0;
-                    const headerRect = header.getBoundingClientRect();
-                    currentLeft = Math.max(-headerRect.width + 100, Math.min(vw - 100, currentLeft));
-                    currentTop = Math.max(0, Math.min(vh - 40, currentTop));
-                    modal.style.left = currentLeft + 'px';
-                    modal.style.top = currentTop + 'px';
+            window.resetAppWindow = function (winId) {
+                const ctx = registry.get(winId);
+                if (ctx) ctx.reset();
+                else clearWindowGeom(winId);
+            };
+            window.resetAllAppWindows = function () {
+                try { localStorage.removeItem(STORAGE_KEY); } catch (e) { }
+                registry.forEach(ctx => ctx.reset());
+            };
+            window.appWindowToggleExpand = function (modalId) {
+                const ctx = registry.get(modalId);
+                if (ctx) { ctx.toggleExpand(); return true; }
+                const el = document.getElementById(modalId);
+                if (el && el.dataset.appwinId && registry.has(el.dataset.appwinId)) {
+                    registry.get(el.dataset.appwinId).toggleExpand();
+                    return true;
                 }
-            });
-        };
+                return false;
+            };
+
+            // Full 24-window inventory (Prompts no. 51 Part 2)
+            window.APP_WINDOW_SPECS = [
+                { id: 'settingsDrawer', headerId: 'page1-settings-header', isPanel: true, defaultWidth: 400, closeFn: () => typeof closeSettingsDrawer === 'function' && closeSettingsDrawer() },
+                { id: 'audit-modal-panel', headerId: 'audit-modal-header', isPanel: true, defaultWidth: 680, closeFn: () => typeof closeAuditModal === 'function' && closeAuditModal() },
+                { id: 'audit-settings-panel', headerId: 'audit-settings-header', isPanel: true, defaultWidth: 380, closeFn: () => typeof closeAuditSettingsModal === 'function' && closeAuditSettingsModal() },
+                { id: 'system-details-panel', headerId: 'system-details-header', isPanel: true, defaultWidth: 580, closeFn: () => typeof closeSystemDetails === 'function' && closeSystemDetails() },
+                { id: 'smartModal', headerId: 'smartModalHeader', isPanel: true, defaultWidth: 440, closeFn: () => typeof closeSmartModal === 'function' && closeSmartModal() },
+                { id: 'headerFilterModal', headerId: 'headerFilterModalHeader', isPanel: true, defaultWidth: 360, defaultHeight: 440, closeFn: () => typeof closeHeaderFilterModal === 'function' && closeHeaderFilterModal() },
+                { id: 'codeModal', winId: 'codeModal', defaultWidth: 680, defaultHeight: 520, closeFn: () => typeof toggleCodeModal === 'function' && toggleCodeModal(false) },
+                { id: 'sorter-settings-modal', headerId: 'sorter-settings-header', isPanel: true, defaultWidth: 480, closeFn: () => typeof window.closeSorterSettings === 'function' && window.closeSorterSettings() },
+                { id: 'proposal-settings-modal', headerId: 'proposal-settings-header', isPanel: true, defaultWidth: 400, closeFn: () => typeof toggleProposalSettings === 'function' && toggleProposalSettings() },
+                { id: 'smart-scope-item-config-modal', headerId: 'smart-scope-item-config-header', isPanel: true, defaultWidth: 440, closeFn: () => typeof window.closeSmartScopeItemConfig === 'function' && window.closeSmartScopeItemConfig() },
+                { id: 'protection-price-resolution-modal', winId: 'protection-price-resolution-modal', defaultWidth: 500, defaultHeight: 420, closeFn: () => typeof closeProtectionPriceResolutionModal === 'function' && closeProtectionPriceResolutionModal() },
+                { id: 'focus-editor-modal', winId: 'focus-editor-modal', defaultWidth: 660, defaultHeight: 400, closeFn: () => typeof closeFocusEditor === 'function' && closeFocusEditor() },
+                { id: 'sorter-breakdown-modal', winId: 'sorter-breakdown-modal', defaultWidth: 460, defaultHeight: 560, closeFn: () => typeof closeReceiptModal === 'function' && closeReceiptModal() },
+                { id: 'quick-summary-modal', winId: 'quick-summary-modal', defaultWidth: 400, defaultHeight: 380, closeFn: () => typeof closeQuickSummaryModal === 'function' && closeQuickSummaryModal() },
+                { id: 'site-setup-panel', headerId: 'site-setup-header', isPanel: true, defaultWidth: 450, closeFn: () => typeof closeSiteSetupModal === 'function' && closeSiteSetupModal() },
+                { id: 'voice-help-modal', winId: 'voice-help-modal', defaultWidth: 660, defaultHeight: 560, closeFn: () => typeof closeVoiceHelpModal === 'function' && closeVoiceHelpModal() },
+                { id: 'managed-proposal-update-modal', winId: 'managed-proposal-update-modal', title: 'Update Loaded Proposal', defaultWidth: 520, defaultHeight: 370, closeFn: () => { const b = document.getElementById('mpu-cancel'); if (b) b.click(); } },
+                { id: 'managed-proposal-load-modal', winId: 'managed-proposal-load-modal', defaultWidth: 660, defaultHeight: 540, closeFn: () => { const b = document.getElementById('mpl-close'); if (b) b.click(); } },
+                { id: 'issue-detail-panel', headerId: 'issue-detail-header', winId: 'issue-detail', isPanel: true, defaultWidth: 660, defaultHeight: 700, closeFn: () => typeof window.closeIssueDetailModal === 'function' && window.closeIssueDetailModal() },
+                { id: 'site-clear-warning-overlay', winId: 'site-clear-warning-overlay', defaultWidth: 420, defaultHeight: 320, closeFn: () => { const b = document.getElementById('site-warn-cancel-btn'); if (b) b.click(); } },
+                { id: 'ia-scope-panel', headerId: 'ia-scope-header', winId: 'ia-scope-modal', isPanel: true, title: 'Scope Configuration', defaultWidth: 460, defaultHeight: 600, closeFn: () => typeof window.closeIncludedAllowanceModal === 'function' && window.closeIncludedAllowanceModal() },
+                { id: 'ia-financial-panel', headerId: 'ia-financial-header', winId: 'ia-financial-modal', isPanel: true, title: 'Allowance Treatment', defaultWidth: 400, defaultHeight: 420, closeFn: () => typeof window.closeIncludedAllowanceModal === 'function' && window.closeIncludedAllowanceModal() },
+                { id: 'job-notes-modal', winId: 'job-notes-modal', title: 'Job Notes', defaultWidth: 580, defaultHeight: 520, closeFn: () => typeof window.closeJobNotesModal === 'function' && window.closeJobNotesModal() },
+                { id: 'design-profiles-modal', winId: 'design-profiles-modal', panelSelector: '.dp-card', headerSelector: '.dp-head', defaultWidth: 470, defaultHeight: 500, closeFn: () => { const b = document.getElementById('dp-close'); if (b) b.click(); } }
+            ];
+
+            function syncVisibleRegisteredWindows() {
+                window.APP_WINDOW_SPECS.forEach(spec => {
+                    const el = document.getElementById(spec.id);
+                    const wid = spec.winId || spec.id;
+                    if (!el || !isVisible(el)) {
+                        const ex = registry.get(wid);
+                        if (ex) ex.wasVisible = false;
+                        return;
+                    }
+                    window.initAppWindow(el, spec);
+                });
+            }
+
+            let obsTimer = null;
+            function startAutoObserver() {
+                syncVisibleRegisteredWindows();
+                if (typeof MutationObserver === 'undefined' || !document.body) return;
+                const mo = new MutationObserver(() => {
+                    if (obsTimer) return;
+                    obsTimer = setTimeout(() => { obsTimer = null; syncVisibleRegisteredWindows(); }, 25);
+                });
+                mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+            }
+
+            const clampAll = () => registry.forEach(ctx => ctx.clampNow());
+            window.addEventListener('resize', clampAll);
+            if (window.visualViewport) window.visualViewport.addEventListener('resize', clampAll);
+            document.addEventListener('DOMContentLoaded', startAutoObserver);
+            if (document.readyState !== 'loading') startAutoObserver();
+
+            window.initDraggableModal = function (modalId, headerId, extraOpts) {
+                const spec = window.APP_WINDOW_SPECS.find(s => s.id === modalId || s.winId === modalId) || {};
+                return window.initAppWindow(modalId, Object.assign({}, spec, { headerId: headerId || spec.headerId, isPanel: spec.isPanel !== undefined ? spec.isPanel : true }, extraOpts || {}));
+            };
+        })();
 
         window.toggleWorkModalSize = function (modalId, btnIconSelector, expandedHeightClass = 'h-[85dvh]', compactHeightClass = 'h-[40dvh]') {
+            if (typeof window.appWindowToggleExpand === 'function' && window.appWindowToggleExpand(modalId)) {
+                return;
+            }
             const modal = document.getElementById(modalId);
             const btnIcon = document.querySelector(btnIconSelector);
             if (!modal) return;
-
-            // Support legacy and dynamic height classes
             const isExpanded = modal.classList.contains(expandedHeightClass) || modal.classList.contains('max-h-[85vh]');
-
             if (isExpanded) {
                 modal.classList.remove(expandedHeightClass, 'max-h-[85vh]');
                 modal.classList.add(compactHeightClass);
@@ -23642,13 +24811,6 @@
                 modal.classList.add(expandedHeightClass);
                 if (btnIcon) btnIcon.setAttribute('data-lucide', 'minimize-2');
             }
-
-            if (modal.style.top) {
-                const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-                let currentTop = parseFloat(modal.style.top) || 0;
-                if (currentTop > vh - 40) modal.style.top = (vh - 40) + 'px';
-            }
-
             if (typeof lucide !== 'undefined') lucide.createIcons();
         };
 
@@ -23680,6 +24842,7 @@
 
 
     </script>
+
     <!-- ITEMIZED RECEIPT MODAL (SORTER) -->
     <div id="sorter-breakdown-modal"
         class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex-col items-center justify-end sm:justify-center p-4 transition-all">
@@ -28306,7 +29469,7 @@
             const DRAFT_KEY = 'platts_proposal_working_draft_v1';
             const TEST_KEY = 'platts_proposal_test_index_v1';
             const SCHEMA = 1;
-            const APP_VERSION = 'v10.18.00';
+            const APP_VERSION = 'v10.19.00';
             const MAX_BYTES = 768 * 1024;
             const DEBOUNCE_MS = 500, POLL_MS = 2500;
             const st = {
@@ -28616,7 +29779,7 @@
             const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
             const clone = v => JSON.parse(JSON.stringify(v));
             const SNAPSHOT_VERSION = 1;
-            const APP_VERSION = 'v10.18.00';
+            const APP_VERSION = 'v10.19.00';
             const WITHDRAW_DAYS = 20;
             const num = v => { const n = Number(String(v === undefined || v === null ? '' : v).replace(/[^0-9.-]+/g, '')); return isFinite(n) ? n : 0; };
             const norm = v => String(v === undefined || v === null ? '' : v).trim().replace(/\s+/g, ' ').toUpperCase();
@@ -30723,7 +31886,7 @@
                         if (el) el.textContent = st && st.origin ? st.origin.usedMb + ' MB / ' + st.origin.quotaMb + ' MB (' + st.origin.percent + '%)' : 'not reported by this browser';
                     }).catch(() => { /* leave the placeholder */ });
                     return '<div class="text-[10px] font-mono space-y-0.5" data-pb-diagnostics="1">' +
-                        row('Engine', 'v10.18.00 · schema ' + SCHEMA + ' rev ' + REVISION) + row('Editing profile', PROFILE_LABEL[state.editProfile] + ' (screen uses ' + PROFILE_LABEL[currentMode()] + ')') +
+                        row('Engine', 'v10.19.00 · schema ' + SCHEMA + ' rev ' + REVISION) + row('Editing profile', PROFILE_LABEL[state.editProfile] + ' (screen uses ' + PROFILE_LABEL[currentMode()] + ')') +
                         row('Components placed / total', placed.size + ' / ' + COMPONENT_IDS.length) + row('Not placed', unplaced.length ? unplaced.length + ': ' + unplaced.map(id => COMPONENTS[id].label).join(', ') : 'none') +
                         row('Bands', String(lay.bands.length)) + row('Components with an appearance override', styled.length + (styled.length ? ' (' + styled.map(id => COMPONENTS[id].label).join(', ') + ')' : '')) +
                         row('Saved layout, Desktop / Mobile', size(PATH('desktop')) + ' / ' + size(PATH('mobile')) + ' chars') + row('Saved editor appearance', size(EDITOR_PATH) + ' chars') +
@@ -31389,7 +32552,7 @@
             }
 
             window.proposalBar = {
-                version: 'v10.18.00',
+                version: 'v10.19.00',
                 revision: REVISION,
                 injectorComponents: INJECTOR_IDS.slice(),
                 schemaVersion: SCHEMA,
@@ -31466,7 +32629,7 @@
             const FORMAT = 'platts-design-profile';
             const VAULT_FORMAT = 'platts-design-profile-vault';
             const SCHEMA = 1;
-            const APP_VERSION = 'v10.18.00';
+            const APP_VERSION = 'v10.19.00';
             const TARGETS = ['desktop', 'mobile', 'mixed'];
             const TARGET_LABEL = { desktop: 'Desktop', mobile: 'Mobile', mixed: 'Mixed' };
             const LIM = { name: 60, notes: 500, file: 2 * 1024 * 1024, profileBytes: 600 * 1024, profiles: 100, customText: 200, ignoredShown: 12 };
