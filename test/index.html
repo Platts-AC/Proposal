@@ -1,4 +1,4 @@
-<!-- Changeout Lookup v10.19.00 · 2026-12-23 05:46 | Shared window (all 24 pop-ups), container Issue Card with Next/Back & exact return, 3-line Bell rows, Smart Scope settings line (I-47) -->
+<!-- Changeout Lookup v10.20.00 · 2026-12-23 07:32 | Personal layouts & My layouts, 12-row Permissions screen, multi-cause Issue Card & Bell, Open Question & NEW PRICE windows, Smart Scope item placement (I-47) -->
 <!doctype html>
 <html lang="en" style="overscroll-behavior: none;">
 
@@ -35,7 +35,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>TEST Changeout Lookup v10.19.00</title>
+    <title>TEST Changeout Lookup v10.20.00</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -754,7 +754,7 @@
                     Pricing Beta</h1>
                 <div class="flex flex-wrap items-center gap-1.5 pl-1 mt-1">
                     <span id="navbarVerBadge"
-                        class="bg-blue-600/30 text-blue-300 text-[11px] font-extrabold px-2 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">v10.19.00</span>
+                        class="bg-blue-600/30 text-blue-300 text-[11px] font-extrabold px-2 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]">v10.20.00</span>
                     <span id="master-match-counter"
                         class="bg-emerald-900/40 text-emerald-400 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-500/50 tracking-wider">...</span>
                     <button id="auth-user-pill" type="button" onclick="if (typeof window.openChangeoutSignIn === 'function') window.openChangeoutSignIn('', { accountMenu: true });"
@@ -1568,43 +1568,63 @@
                         the schema model on the fly!</p>
                 </div>
 
-                <!-- Profile Manager (Layout Vault) -->
-                <div class="space-y-3 border-t border-slate-100 pt-4">
-                    <div class="flex items-center gap-1.5">
-                        <i data-lucide="bookmark" class="w-4 h-4 text-slate-500"></i>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Layout Vault</h3>
-                    </div>
-                    <p class="text-[10px] text-slate-400">Save your current column widths, fonts, and layout settings as
-                        a named profile to recall later. This is the older, general layout system for the Page 1 results
-                        grid; the portable Page 2 / Proposal Builder look is saved as a Design Profile (below).</p>
-
-                    <!-- ROW 1: Save New -->
-                    <div class="flex gap-2">
-                        <input id="profileNameInput" type="text" placeholder="Profile name..."
-                            class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400" />
-                        <button onclick="saveLayoutProfile()"
-                            class="flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg cursor-pointer transition-colors w-[80px]">
-                            <i data-lucide="save" class="w-3 h-3"></i> Save
+                <!-- My layouts (renamed from Layout Vault, Part 1f) -->
+                <div id="my-layouts-section" class="space-y-3 border-t border-slate-100 pt-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="bookmark" class="w-4 h-4 text-blue-600"></i>
+                            <h3 id="myLayoutsHeading" class="text-xs font-bold uppercase tracking-wider text-slate-700">My layouts</h3>
+                        </div>
+                        <button type="button" id="btn-reset-grid-standard" onclick="window.resetGridLayoutToStandard()"
+                            class="px-2 py-1 text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-md cursor-pointer transition-colors">
+                            Reset to standard
                         </button>
                     </div>
 
-                    <!-- ROW 2: Load -->
+                    <!-- Current layout status pill -->
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
+                        <span class="text-slate-500">Current: <strong id="myLayoutsCurrentName" class="text-slate-800">Unsaved layout</strong></span>
+                        <span id="myLayoutsChangedBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">Changed since saved</span>
+                    </div>
+
+                    <!-- Post-import 'Use this layout now?' banner -->
+                    <div id="myLayoutsImportPrompt" class="hidden rounded-lg bg-blue-50 border border-blue-200 p-2.5 space-y-2 text-xs">
+                        <div id="myLayoutsImportPromptText" class="font-bold text-blue-900">Use this layout now?</div>
+                        <div class="flex gap-2">
+                            <button type="button" id="myLayoutsImportUseYes" onclick="window.confirmUseImportedLayout(true)"
+                                class="flex-1 py-1 px-2.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold cursor-pointer">Yes, use now</button>
+                            <button type="button" id="myLayoutsImportUseNo" onclick="window.confirmUseImportedLayout(false)"
+                                class="flex-1 py-1 px-2.5 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[11px] font-semibold cursor-pointer">Keep saved only</button>
+                        </div>
+                    </div>
+
+                    <!-- ROW 1: Save as new -->
+                    <div class="flex gap-2">
+                        <input id="profileNameInput" type="text" placeholder="Layout name..."
+                            class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400" />
+                        <button id="btn-my-layouts-save-as" onclick="saveLayoutProfile()"
+                            class="flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg cursor-pointer transition-colors shrink-0">
+                            <i data-lucide="save" class="w-3 h-3"></i> Save as
+                        </button>
+                    </div>
+
+                    <!-- ROW 2: Load & Save current -->
                     <div class="flex gap-2 pt-1 border-t border-slate-100">
                         <select id="profileSelectDropdown"
                             class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer">
-                            <option value="">Select Profile...</option>
+                            <option value="">Select Layout...</option>
                         </select>
-                        <button onclick="loadLayoutProfile()"
-                            class="flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors w-[80px]">
+                        <button id="btn-my-layouts-load" onclick="loadLayoutProfile()"
+                            class="flex items-center justify-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors shrink-0">
                             <i data-lucide="folder-open" class="w-3 h-3"></i> Load
                         </button>
                     </div>
 
-                    <!-- ROW 3: Manager Controls -->
+                    <!-- ROW 3: Save / Rename / Delete -->
                     <div class="flex gap-2 pt-1 border-t border-slate-100">
-                        <button onclick="updateLayoutProfile()"
-                            class="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors">
-                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Update
+                        <button id="btn-my-layouts-save" onclick="updateLayoutProfile()"
+                            class="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer transition-colors">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Save
                         </button>
                         <button onclick="renameLayoutProfile()"
                             class="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors">
@@ -1616,13 +1636,13 @@
                         </button>
                     </div>
 
-                    <!-- ROW 4: Export/Import Controls -->
+                    <!-- ROW 4: Export / Import / Backup -->
                     <div class="flex gap-2 pt-1 border-t border-slate-100">
-                        <button onclick="exportLayoutProfile()"
+                        <button id="btn-my-layouts-export" onclick="exportLayoutProfile()"
                             class="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors">
                             <i data-lucide="download" class="w-3 h-3"></i> Export
                         </button>
-                        <button onclick="document.getElementById('importProfileInput').click()"
+                        <button id="btn-my-layouts-import" onclick="document.getElementById('importProfileInput').click()"
                             class="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer transition-colors">
                             <i data-lucide="upload" class="w-3 h-3"></i> Import
                         </button>
@@ -1634,13 +1654,35 @@
                             onchange="importLayoutProfile(event)">
                     </div>
 
+                    <!-- One-line explanations (Part 1f, wording from App_Wording) -->
+                    <div id="myLayoutsHelpLines" class="rounded-lg bg-slate-50 border border-slate-200 p-2 space-y-1 text-[10px] text-slate-600 leading-snug">
+                        <div data-wording-key="profiles_save_help">Save: updates this saved layout with your latest changes.</div>
+                        <div data-wording-key="profiles_save_as_help">Save as: saves a new named copy so you can switch back anytime.</div>
+                        <div data-wording-key="profiles_load_help">Load: switches your screen to a saved layout.</div>
+                        <div data-wording-key="profiles_export_help">Export: makes a file you can open on another phone or computer.</div>
+                        <div data-wording-key="profiles_import_help">Import: loads a layout file exported from another phone or computer.</div>
+                    </div>
+
                     <!-- BOTTOM: Profile Storage Information -->
-                    <div class="flex flex-col items-center justify-center mt-2 pt-2 border-t border-slate-100/50">
+                    <div class="flex flex-col items-center justify-center mt-1 pt-2 border-t border-slate-100/50">
                         <p id="layoutVaultProfileCount"
-                            class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">0 Profiles</p>
-                        <p id="layoutVaultStorageUsage" class="text-[9px] text-slate-400 mt-1 text-center">Vault 0 KB
+                            class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">0 Layouts</p>
+                        <p id="layoutVaultStorageUsage" class="text-[9px] text-slate-400 mt-1 text-center">Saved 0 KB
                             &middot; Local 0 KB</p>
                     </div>
+                </div>
+
+                <!-- Owner-only Permissions entry (Part 3, hidden for all non-Owner logins) -->
+                <div id="owner-permissions-entry" class="hidden space-y-2 border-t border-slate-100 pt-4">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="shield" class="w-4 h-4 text-sky-600"></i>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Permissions</h3>
+                    </div>
+                    <p class="text-[10px] text-slate-500">Control what each role can see and use in the app. Changes are logged to the sheet.</p>
+                    <button type="button" id="btn-open-permissions-drawer" onclick="window.openPermissionsModal()"
+                        class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 rounded-lg cursor-pointer transition-colors">
+                        <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Open Permissions
+                    </button>
                 </div>
 
                 <!-- Design Profiles: the portable design / appearance profile system. Separate from the Layout Vault above and from Proposal Note Presets. -->
@@ -1739,7 +1781,7 @@
                                     <span id="page2-version-badge" data-pb-component="header:versionBadge"
                                         class="bg-blue-900/40 border border-blue-500/50 text-blue-400 font-extrabold px-1.5 py-0.5 rounded shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] uppercase tracking-widest backdrop-blur-sm"
                                         ondblclick="window.handleConfigVersionBadgeDoubleClick(event)"
-                                        title="Double-click: Diff Mode · Shift+Double-click: Export Configuration">v10.19.00</span>
+                                        title="Double-click: Diff Mode · Shift+Double-click: Export Configuration">v10.20.00</span>
                                     <div id="global-site-badge" data-page2-site-badge="true" data-pb-component="header:siteBadge"
                                         class="hidden items-center bg-blue-900/30 border border-blue-500/50 rounded px-2 py-1 cursor-pointer hover:bg-blue-800/40 transition-colors whitespace-nowrap"
                                         onclick="openSiteSetupModal('badge')">
@@ -3948,11 +3990,74 @@
             return c.field === 'New item' ? 'New in the price list on ' + day + ': ' + fmtMoney(c.newValue)
                 : 'Price changed on ' + day + ': ' + fmtMoney(c.oldValue) + ' \u2192 ' + fmtMoney(c.newValue);
         };
+        window.closeNewPriceModal = function () {
+            const m = document.getElementById('new-price-modal');
+            if (m) m.remove();
+        };
         window.showPriceChange = function (ids) {
             const c = window.recentPriceChange(ids);
             if (!c) return;
-            const msg = 'NEW PRICE (' + c.id + '): ' + window.describePriceChange(c);
-            if (typeof showToast === 'function') showToast(msg); else alert(msg);
+            window.closeNewPriceModal();
+            const escH = s => String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const item = (typeof HVAC_DATABASE !== 'undefined' && Array.isArray(HVAC_DATABASE))
+                ? HVAC_DATABASE.find(it => it && String(it.sourceRow) === String(c.id))
+                : null;
+            const sysName = item
+                ? [item.capacity, item.brand, item.systemType, item.mechanicalStage, item.applicationStyle].filter(Boolean).join(' · ')
+                : String(c.id);
+            const day = new Date(c.time).toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'short', day: 'numeric' });
+            const titleTxt = typeof window.getAppWording === 'function' ? window.getAppWording('new_price_win_title', 'Recent Price Change') : 'Recent Price Change';
+            const closeLbl = typeof window.getAppWording === 'function' ? window.getAppWording('card_btn_close', 'Close') : 'Close';
+            const isNewItem = c.field === 'New item';
+            const oldN = Number(c.oldValue), newN = Number(c.newValue);
+            const diff = (!isNewItem && Number.isFinite(oldN) && Number.isFinite(newN)) ? (Math.round(newN) - Math.round(oldN)) : null;
+            const diffStr = diff !== null ? ((diff >= 0 ? '+$' : '-$') + Math.abs(diff).toLocaleString('en-US')) : '';
+            const diffCls = diff !== null ? (diff > 0 ? 'text-rose-400' : (diff < 0 ? 'text-emerald-400' : 'text-slate-300')) : 'text-slate-300';
+
+            const modal = document.createElement('div');
+            modal.id = 'new-price-modal';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.className = 'fixed inset-0 z-[9996] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3';
+            modal.onclick = e => { if (e.target === modal) window.closeNewPriceModal(); };
+            modal.innerHTML = `
+                <div id="new-price-panel" class="w-[92vw] max-w-md bg-slate-900 border border-amber-400/60 rounded-2xl shadow-2xl text-slate-100 flex flex-col overflow-hidden">
+                    <div id="new-price-header" class="bg-slate-950 border-b border-amber-500/30 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 text-[10px] font-black tracking-wider whitespace-nowrap shrink-0">NEW PRICE</span>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-white truncate">${escH(titleTxt)}</span>
+                        </div>
+                        <button type="button" onclick="window.closeNewPriceModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded cursor-pointer shrink-0" title="${escH(closeLbl)}">&times;</button>
+                    </div>
+                    <div class="p-4 flex flex-col gap-3 text-xs">
+                        <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">System</div>
+                            <div class="text-sm font-bold text-white mt-0.5 break-words">${escH(sysName)}</div>
+                            <div class="text-[11px] font-mono text-slate-400 mt-0.5">${escH(c.id)}</div>
+                        </div>
+                        <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-1.5">
+                            <div class="flex items-center justify-between"><span class="text-slate-400">Date</span><span class="font-semibold text-slate-100">${escH(day)}</span></div>
+                            ${isNewItem
+                                ? `<div class="flex items-center justify-between"><span class="text-slate-400">New in price list</span><span class="font-mono font-black text-emerald-400 text-sm">${escH(fmtMoney(c.newValue))}</span></div>`
+                                : `<div class="flex items-center justify-between"><span class="text-slate-400">Price</span><span class="font-mono"><span class="text-slate-400 line-through">${escH(fmtMoney(c.oldValue))}</span> <span class="text-slate-500 mx-1">&rarr;</span> <span class="text-emerald-400 font-black text-sm">${escH(fmtMoney(c.newValue))}</span></span></div>
+                                   ${diffStr ? `<div class="flex items-center justify-between pt-1 border-t border-slate-800/80"><span class="text-slate-400">Difference</span><span class="font-mono font-bold ${diffCls}">${escH(diffStr)}</span></div>` : ''}`}
+                        </div>
+                    </div>
+                    <div class="pl-4 pr-9 py-2.5 bg-slate-950/80 border-t border-slate-800 flex justify-end shrink-0">
+                        <button type="button" id="new-price-close-btn" onclick="window.closeNewPriceModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer">${escH(closeLbl)}</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            if (typeof window.initAppWindow === 'function') {
+                window.initAppWindow(document.getElementById('new-price-panel'), {
+                    winId: 'new-price-modal',
+                    headerId: 'new-price-header',
+                    isPanel: true,
+                    defaultWidth: 460,
+                    defaultHeight: 330,
+                    closeFn: () => window.closeNewPriceModal()
+                });
+            }
         };
         // the tag; ids are checked against the Price Book ID pattern before they go into the markup
         window.newPriceTagHtml = function (ids) {
@@ -4058,18 +4163,14 @@
             const el = document.getElementById('auth-user-pill');
             if (!el) return;
             const u = window.CHANGEOUT_USER;
-            if (!u || !u.role) {
+            if (!u || (!u.name && !u.email)) {
                 el.classList.add('hidden');
                 el.classList.remove('inline-flex');
                 return;
             }
-            const roleColors = {
-                Owner: 'border-sky-500/60 bg-sky-950/70 text-sky-200',
-                Pricing: 'border-emerald-500/60 bg-emerald-950/70 text-emerald-200',
-                Tech: 'border-amber-500/60 bg-amber-950/70 text-amber-200'
-            };
-            el.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border cursor-pointer transition-colors ' + (roleColors[u.role] || 'border-slate-600 bg-slate-800 text-slate-200');
-            el.textContent = (u.name || u.email || 'Signed in') + ' \u00b7 ' + u.role;
+            // Part 2 (Prompts no. 52): name ONLY, same neutral color for everyone — never show role/tier!
+            el.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-slate-600 bg-slate-800/90 text-slate-100 hover:bg-slate-700 cursor-pointer transition-colors';
+            el.textContent = u.name || u.email || 'Signed in';
         };
         window.handleChangeoutAuthResponse = function (json) {
             if (json && json.needSignIn) {
@@ -4162,14 +4263,15 @@
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-400">Platt's Air &amp; Heat</div>
-                            <h2 class="text-lg font-black text-white mt-0.5">${isAccountMenu ? 'Account &amp; Role' : 'Sign in to Changeout Pricing'}</h2>
+                            <h2 class="text-lg font-black text-white mt-0.5">${isAccountMenu ? 'Account' : 'Sign in to Changeout Pricing'}</h2>
                             <p class="text-xs text-slate-400 mt-1">${isAccountMenu ? 'Signed in once per device for 30 days.' : 'Sign in once per device (phone or desktop) — stays signed in for 30 days.'}</p>
                         </div>
                         ${isAccountMenu ? '<button type="button" id="changeout-signin-close" onclick="window.closeChangeoutSignIn()" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded cursor-pointer">&times;</button>' : ''}
                     </div>
                     ${cur ? `<div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3 text-xs flex flex-col gap-1">
-                        <div class="font-bold text-white">${escH(cur.name || cur.email)} <span class="ml-1 px-2 py-0.5 rounded-full bg-sky-900/60 border border-sky-500/50 text-sky-200 text-[10px]">${escH(cur.role)}</span></div>
+                        <div class="font-bold text-white">${escH(cur.name || cur.email)}</div>
                         <div class="text-slate-400 font-mono text-[11px]">${escH(cur.email)}</div>
+                        ${cur.role === 'Owner' ? `<div class="pt-2 mt-1 border-t border-slate-700/80"><button type="button" id="btn-open-permissions-account" onclick="window.closeChangeoutSignIn(); if (typeof window.openPermissionsModal === 'function') window.openPermissionsModal();" class="w-full py-1.5 px-3 rounded-lg bg-sky-900/60 hover:bg-sky-800/80 border border-sky-500/50 text-sky-200 text-xs font-bold cursor-pointer transition-colors">Manage Permissions</button></div>` : ''}
                     </div>` : ''}
                     <div id="changeout-signin-status" class="${errorMsg ? 'text-xs text-rose-200 bg-rose-950/70 border border-rose-500/50 rounded-lg px-3 py-2' : 'hidden'}">${escH(errorMsg || '')}</div>
                     <div class="flex flex-col items-center gap-2 py-1">
@@ -4248,6 +4350,485 @@
             }
             const single = typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(id) : (window.HVAC_ISSUE_DETAILS && window.HVAC_ISSUE_DETAILS[id]);
             return single ? [single] : [];
+        };
+
+        // ---- Prompts no. 52 Part 2: Unified Permission Helper & Page Enforcement ----
+        window.hasPermission = function (key, wanted) {
+            const p = window.HVAC_PERMISSIONS;
+            if (!p || typeof p !== 'object') return true; // Backward compat with older scripts sending no permissions
+            const v = String(p[key] === undefined ? '' : p[key]).trim().toLowerCase();
+            if (wanted !== undefined) return v === String(wanted).toLowerCase();
+            return v === 'yes';
+        };
+
+        window.isOwnerUser = function () {
+            return !!(window.CHANGEOUT_USER && window.CHANGEOUT_USER.role === 'Owner');
+        };
+
+        window.applyPagePermissionsUI = function () {
+            const p = window.HVAC_PERMISSIONS;
+            const canBellAny = !p || p.bell_price_changes === 'yes' || p.bell_issues === 'yes';
+            const canMap = !p || p.map_columns === 'yes';
+            const canDispSettings = !p || p.settings_display === 'yes';
+            const canPricingSettings = !p || p.settings_pricing === 'yes';
+            const canCustomPrice = !p || p.use_custom_price === 'yes';
+
+            const bellBtn = document.getElementById('audit-bell-btn');
+            if (bellBtn) bellBtn.classList.toggle('hidden', !canBellAny);
+
+            // Settings drawer display / mapping sections
+            const selMap = document.getElementById('selectDbMapping');
+            if (selMap && selMap.closest('div')) selMap.closest('div').style.display = canMap ? '' : 'none';
+            const modalTabMap = document.getElementById('modalTabMapping');
+            if (modalTabMap) modalTabMap.style.display = canMap ? '' : 'none';
+
+            // Display & layout drawer sections vs settings_display
+            const drawerBody = document.getElementById('settingsDrawerBody') || document.querySelector('#settingsDrawer > div:nth-child(2)');
+            if (drawerBody) {
+                Array.from(drawerBody.children).forEach(sec => {
+                    if (sec.id === 'owner-permissions-entry') return;
+                    sec.style.display = canDispSettings ? '' : 'none';
+                });
+            }
+
+            // Custom price / override controls vs use_custom_price & settings_pricing
+            const allowOverride = canCustomPrice && canPricingSettings;
+            document.querySelectorAll('[data-perm-pricing="1"], .override-price-trigger, #btn-open-price-override').forEach(el => {
+                el.style.display = allowOverride ? '' : 'none';
+            });
+
+            // Owner-only Permissions button inside Settings drawer
+            const permEntry = document.getElementById('owner-permissions-entry');
+            if (permEntry) permEntry.classList.toggle('hidden', !window.isOwnerUser());
+        };
+
+        // ---- Prompts no. 52 Part 1b / 1d: Dynamic Field Catalog & Per-Login LayoutStore ----
+        window.CORE_FALLBACK_FIELDS = [
+            { key: 'brand', label: 'Brand', core: true },
+            { key: 'capacity', label: 'Capacity', core: true },
+            { key: 'systemType', label: 'System Type', core: true },
+            { key: 'seriesTier', label: 'Series / Tier', core: true },
+            { key: 'mechanicalStage', label: 'Mechanical Stage', core: true },
+            { key: 'applicationStyle', label: 'Application / Style', core: true },
+            { key: 'seer2', label: 'SEER2', core: true },
+            { key: 'eer2', label: 'EER2', core: true },
+            { key: 'hspf2', label: 'HSPF2', core: true },
+            { key: 'ahri', label: 'AHRI', core: true },
+            { key: 'coolingBtu', label: 'Cooling BTU', core: true },
+            { key: 'heatingBtu', label: 'Heating BTU', core: true },
+            { key: 'price', label: 'Price', core: true },
+            { key: 'taxCreditable', label: 'Tax Creditable', core: true },
+            { key: 'site', label: 'Site', core: true },
+            { key: 'page', label: 'Page', core: true },
+            { key: 'width', label: 'Width', core: true },
+            { key: 'height', label: 'Height', core: true },
+            { key: 'sourceRow', label: 'Price Book ID', core: true }
+        ];
+        const SERVER_TO_PAGE_FIELD_KEY = {
+            series: 'seriesTier',
+            stage: 'mechanicalStage',
+            style: 'applicationStyle'
+        };
+        window.normalizeCatalogFieldKey = function (k) {
+            return SERVER_TO_PAGE_FIELD_KEY[k] || k;
+        };
+        window.getAllowedGridFields = function () {
+            const tier = (window.HVAC_PERMISSIONS && window.HVAC_PERMISSIONS.mappable_col_tier) ? String(window.HVAC_PERMISSIONS.mappable_col_tier).toLowerCase() : '';
+            const cat = Array.isArray(window.HVAC_FIELD_CATALOG) ? window.HVAC_FIELD_CATALOG : [];
+            if (!cat.length) {
+                return window.CORE_FALLBACK_FIELDS.slice();
+            }
+            const seen = new Set();
+            const out = [];
+            cat.forEach(f => {
+                if (!f || !f.key) return;
+                if (tier === 'none' && !f.core) return;
+                const key = window.normalizeCatalogFieldKey(String(f.key));
+                if (seen.has(key)) return;
+                seen.add(key);
+                out.push({ key: key, label: String(f.label || f.header || key), header: f.header || f.label || key, core: !!f.core });
+            });
+            return out;
+        };
+        window.isFieldKeyAllowedForUser = function (key) {
+            if (!key || key === 'unmapped') return true;
+            const cat = Array.isArray(window.HVAC_FIELD_CATALOG) ? window.HVAC_FIELD_CATALOG : [];
+            if (!cat.length) return true; // Legacy script without fieldCatalog
+            const norm = window.normalizeCatalogFieldKey(key);
+            return window.getAllowedGridFields().some(f => f && f.key === norm);
+        };
+        window.getSystemFieldValue = function (item, key) {
+            if (!item || !key || key === 'unmapped') return '';
+            const norm = window.normalizeCatalogFieldKey(key);
+            if (!window.isFieldKeyAllowedForUser(norm)) return ''; // Disallowed field renders empty with no error (1b)
+            if (item[norm] !== undefined && item[norm] !== null && String(item[norm]).trim() !== '') {
+                return item[norm];
+            }
+            const pbId = String(item.sourceRow || '').trim();
+            if (norm === 'issue') {
+                return (window.HVAC_ISSUES && window.HVAC_ISSUES[pbId]) || '';
+            }
+            const ex = (window.HVAC_EXTRA_FIELDS_BY_ID && pbId) ? window.HVAC_EXTRA_FIELDS_BY_ID[pbId] : null;
+            if (ex && ex[norm] !== undefined && ex[norm] !== null && String(ex[norm]).trim() !== '') {
+                return ex[norm];
+            }
+            return '';
+        };
+
+        window.ISSUE_CARD_LAYOUT_DEFAULT = ['causes', 'system', 'sellingPrice', 'ahriRating', 'models', 'references'];
+        window.issueCardLayout = window.ISSUE_CARD_LAYOUT_DEFAULT.slice();
+
+        // Single storage facade for per-login layouts & profiles (Part 1d — migrate, never wipe; ready for future sheet sync!)
+        window.LayoutStore = (function () {
+            const LEGACY_STATE_KEY = 'changeout_state_v1';
+            const LEGACY_PROFILES_KEY = 'changeout_profiles_v1';
+            const MIGRATED_MARKER = 'changeout_migrated_legacy_v2';
+            let activeEmail = '';
+
+            function cleanEmail(em) {
+                return String(em || '').trim().toLowerCase().replace(/[^a-z0-9@._+-]/g, '');
+            }
+            function keyFor(kind, em) {
+                const e = cleanEmail(em !== undefined ? em : activeEmail);
+                if (!e) {
+                    if (kind === 'state') return LEGACY_STATE_KEY;
+                    if (kind === 'profiles') return LEGACY_PROFILES_KEY;
+                    return 'changeout_' + kind + '_anon_v2';
+                }
+                return 'changeout_' + kind + '_v2_' + e;
+            }
+            function getActiveEmail() {
+                if (activeEmail) return activeEmail;
+                const u = window.CHANGEOUT_USER || (typeof window.readChangeoutAuth === 'function' ? window.readChangeoutAuth() : null);
+                return cleanEmail(u && u.email);
+            }
+            function readJson(k, fb) {
+                try {
+                    const raw = localStorage.getItem(k);
+                    return raw ? JSON.parse(raw) : fb;
+                } catch (e) { return fb; }
+            }
+            function writeJson(k, obj) {
+                try { localStorage.setItem(k, JSON.stringify(obj)); } catch (e) { }
+            }
+            function migrateLegacyOnce(email) {
+                const e = cleanEmail(email);
+                if (!e) return;
+                const migratedOwner = localStorage.getItem(MIGRATED_MARKER) || '';
+                if (migratedOwner && migratedOwner !== e) return; // Legacy belonged to first login; other logins stay completely separate!
+                const sKey = keyFor('state', e);
+                const pKey = keyFor('profiles', e);
+                let didAny = false;
+                if (!localStorage.getItem(sKey)) {
+                    const legacyState = localStorage.getItem(LEGACY_STATE_KEY);
+                    if (legacyState) { localStorage.setItem(sKey, legacyState); didAny = true; }
+                }
+                if (!localStorage.getItem(pKey)) {
+                    const legacyProfs = localStorage.getItem(LEGACY_PROFILES_KEY);
+                    if (legacyProfs) { localStorage.setItem(pKey, legacyProfs); didAny = true; }
+                }
+                if (didAny && !migratedOwner) {
+                    try { localStorage.setItem(MIGRATED_MARKER, e); } catch (err) { }
+                }
+            }
+            function activateForUser(email) {
+                const next = cleanEmail(email);
+                const changed = next !== activeEmail;
+                activeEmail = next;
+                if (activeEmail) migrateLegacyOnce(activeEmail);
+                if (changed && typeof loadAppState === 'function') loadAppState();
+                window.issueCardLayout = loadIssueCardLayout();
+                if (typeof refreshProfileDropdown === 'function') refreshProfileDropdown();
+                if (typeof refreshLayoutVaultStorageInfo === 'function') refreshLayoutVaultStorageInfo();
+                if (typeof window.updateMyLayoutsStatusUI === 'function') window.updateMyLayoutsStatusUI();
+                if (changed && typeof renderGrid === 'function') renderGrid();
+            }
+            function loadGridState() {
+                const em = getActiveEmail();
+                if (em && !activeEmail) { activeEmail = em; migrateLegacyOnce(em); }
+                const raw = localStorage.getItem(keyFor('state', em));
+                if (raw) return raw;
+                if (!em) return localStorage.getItem(LEGACY_STATE_KEY);
+                return null;
+            }
+            function saveGridState(stateObj) {
+                const em = getActiveEmail();
+                if (em && !activeEmail) { activeEmail = em; migrateLegacyOnce(em); }
+                const str = JSON.stringify(stateObj);
+                localStorage.setItem(keyFor('state', em), str);
+                if (!em) localStorage.setItem(LEGACY_STATE_KEY, str);
+                if (typeof window.updateMyLayoutsStatusUI === 'function') window.updateMyLayoutsStatusUI();
+            }
+            function loadProfiles() {
+                const em = getActiveEmail();
+                if (em && !activeEmail) { activeEmail = em; migrateLegacyOnce(em); }
+                const obj = readJson(keyFor('profiles', em), null);
+                if (obj && typeof obj === 'object') return obj;
+                if (!em) return readJson(LEGACY_PROFILES_KEY, {});
+                return {};
+            }
+            function saveProfiles(profs) {
+                const em = getActiveEmail();
+                if (em && !activeEmail) { activeEmail = em; migrateLegacyOnce(em); }
+                writeJson(keyFor('profiles', em), profs || {});
+                if (!em) writeJson(LEGACY_PROFILES_KEY, profs || {});
+            }
+            function loadIssueCardLayout() {
+                const em = getActiveEmail();
+                const arr = readJson(keyFor('issue_card', em), null);
+                if (Array.isArray(arr) && arr.length) return arr.slice();
+                return window.ISSUE_CARD_LAYOUT_DEFAULT.slice();
+            }
+            function saveIssueCardLayout(arr) {
+                const em = getActiveEmail();
+                const clean = Array.isArray(arr) && arr.length ? arr.slice() : window.ISSUE_CARD_LAYOUT_DEFAULT.slice();
+                window.issueCardLayout = clean;
+                writeJson(keyFor('issue_card', em), clean);
+                if (typeof window.updateMyLayoutsStatusUI === 'function') window.updateMyLayoutsStatusUI();
+            }
+            function getActiveProfileMeta() {
+                const em = getActiveEmail();
+                return readJson(keyFor('active_profile', em), { name: '', snapshot: '' });
+            }
+            function setActiveProfileMeta(meta) {
+                const em = getActiveEmail();
+                writeJson(keyFor('active_profile', em), meta || { name: '', snapshot: '' });
+            }
+            return {
+                getActiveEmail, activateForUser, loadGridState, saveGridState,
+                loadProfiles, saveProfiles, loadIssueCardLayout, saveIssueCardLayout,
+                getActiveProfileMeta, setActiveProfileMeta
+            };
+        })();
+        window.issueCardLayout = window.LayoutStore.loadIssueCardLayout();
+
+        window.resetIssueCardLayout = function () {
+            window.LayoutStore.saveIssueCardLayout(window.ISSUE_CARD_LAYOUT_DEFAULT.slice());
+            if (typeof showToast === 'function') showToast('Issue Card layout reset to standard.');
+        };
+
+        // ---- Prompts no. 52 Part 4a: Open Question small shared window (Topic ONLY + link gated by issue_sheet_link) ----
+        window.closeQuestionModal = function () {
+            const m = document.getElementById('question-info-modal');
+            if (m) m.remove();
+        };
+        window.openQuestionModal = function (oq) {
+            if (!oq) return;
+            window.closeQuestionModal();
+            const escH = s => String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const titleTxt = window.getAppWording('question_win_title', 'Open Question');
+            const openRowTxt = window.getAppWording('question_open_row_btn', 'Open Questions for Randy row');
+            const closeLbl = window.getAppWording('card_btn_close', 'Close');
+            const allowLink = window.hasPermission('issue_sheet_link', 'yes');
+            const safeUrl = (allowLink && oq.sheetUrl && /^https:\/\/docs\.google\.com\/spreadsheets\//i.test(String(oq.sheetUrl))) ? String(oq.sheetUrl) : '';
+
+            const modal = document.createElement('div');
+            modal.id = 'question-info-modal';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.className = 'fixed inset-0 z-[9997] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3';
+            modal.onclick = e => { if (e.target === modal) window.closeQuestionModal(); };
+            modal.innerHTML = `
+                <div id="question-info-panel" class="w-[92vw] max-w-md bg-slate-900 border border-sky-500/60 rounded-2xl shadow-2xl text-slate-100 flex flex-col overflow-hidden">
+                    <div id="question-info-header" class="bg-slate-950 border-b border-sky-500/30 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">${escH(titleTxt)} ${escH(oq.num || '')}</span>
+                        <button type="button" onclick="window.closeQuestionModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded cursor-pointer shrink-0">&times;</button>
+                    </div>
+                    <div class="p-4 flex flex-col gap-3 text-xs">
+                        <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Topic</div>
+                            <div class="text-sm font-bold text-white mt-1">${escH(oq.topic || ('Question ' + (oq.num || '')))}</div>
+                        </div>
+                        ${safeUrl ? `<a id="question-open-sheet-link" href="${escH(safeUrl)}" target="_blank" rel="noopener noreferrer" class="w-full text-center py-2 px-3 rounded-xl bg-sky-900/50 hover:bg-sky-800/70 border border-sky-500/50 text-sky-200 text-xs font-bold transition-colors">${escH(openRowTxt)} &#8599;</a>` : ''}
+                    </div>
+                    <div class="pl-4 pr-9 py-2.5 bg-slate-950/80 border-t border-slate-800 flex justify-end shrink-0">
+                        <button type="button" onclick="window.closeQuestionModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer">${escH(closeLbl)}</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            if (typeof window.initAppWindow === 'function') {
+                window.initAppWindow(document.getElementById('question-info-panel'), {
+                    winId: 'question-info-modal',
+                    headerId: 'question-info-header',
+                    isPanel: true,
+                    defaultWidth: 400,
+                    defaultHeight: 270,
+                    closeFn: () => window.closeQuestionModal()
+                });
+            }
+        };
+
+        // ---- Prompts no. 52 Part 3: Owner-Only Permissions Screen (initAppWindow) ----
+        window.closePermissionsModal = function () {
+            const m = document.getElementById('permissions-modal');
+            if (m) m.remove();
+        };
+        window.openPermissionsModal = async function () {
+            if (!window.isOwnerUser()) return;
+            window.closePermissionsModal();
+            const escH = s => String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const titleTxt = window.getAppWording('perms_win_title', 'Permissions');
+            const reloadNote = window.getAppWording('perms_reload_note', 'A person sees any change after a page reload.');
+            const lockNote = window.getAppWording('perms_owner_locked_note', 'Owner and No access columns are view-only here so you can never lock yourself out.');
+
+            const modal = document.createElement('div');
+            modal.id = 'permissions-modal';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.className = 'fixed inset-0 z-[9996] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4';
+            modal.onclick = e => { if (e.target === modal) window.closePermissionsModal(); };
+            modal.innerHTML = `
+                <div id="permissions-panel" class="w-[96vw] max-w-3xl bg-slate-900 border border-sky-500/60 rounded-2xl shadow-2xl text-slate-100 flex flex-col overflow-hidden">
+                    <div id="permissions-header" class="bg-slate-950 border-b border-sky-500/30 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">${escH(titleTxt)}</span>
+                        <button type="button" onclick="window.closePermissionsModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2 py-0.5 rounded cursor-pointer shrink-0">&times;</button>
+                    </div>
+                    <div class="px-4 py-2.5 bg-sky-950/35 border-b border-slate-800 text-[11px] text-sky-200 space-y-0.5 shrink-0">
+                        <div class="font-bold">${escH(reloadNote)}</div>
+                        <div class="text-slate-400">${escH(lockNote)}</div>
+                        <div id="permissions-status-msg" class="hidden pt-1 text-xs font-bold"></div>
+                    </div>
+                    <div id="permissions-table-body" class="p-3 sm:p-4 flex-1 min-h-0 overflow-y-auto custom-scrollbar text-xs">
+                        <div class="text-slate-400 text-center py-8">Loading Permissions from sheet...</div>
+                    </div>
+                    <div class="pl-4 pr-9 py-2.5 bg-slate-950/90 border-t border-slate-800 flex items-center justify-end gap-2 shrink-0">
+                        <button type="button" id="permissions-cancel-btn" onclick="window.closePermissionsModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
+                        <button type="button" id="permissions-save-btn" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer transition-colors">Save</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+            if (typeof window.initAppWindow === 'function') {
+                window.initAppWindow(document.getElementById('permissions-panel'), {
+                    winId: 'permissions-modal',
+                    headerId: 'permissions-header',
+                    isPanel: true,
+                    defaultWidth: 740,
+                    defaultHeight: 620,
+                    closeFn: () => window.closePermissionsModal()
+                });
+            }
+
+            let loadedRows = [];
+            let expectedSnap = {};
+
+            function setPermStatus(msg, isErr) {
+                const el = document.getElementById('permissions-status-msg');
+                if (!el) return;
+                if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+                el.classList.remove('hidden', 'text-rose-300', 'text-emerald-300', 'text-amber-300');
+                el.classList.add(isErr === 'warn' ? 'text-amber-300' : (isErr ? 'text-rose-300' : 'text-emerald-300'));
+                el.textContent = msg;
+            }
+
+            function renderTable(rows) {
+                loadedRows = Array.isArray(rows) ? rows : [];
+                expectedSnap = {};
+                loadedRows.forEach(r => {
+                    expectedSnap[r.featureKey] = { Pricing: r.Pricing, Tech: r.Tech };
+                });
+                const host = document.getElementById('permissions-table-body');
+                if (!host) return;
+                if (!loadedRows.length) {
+                    host.innerHTML = '<div class="text-amber-300 text-center py-6">Permissions table unavailable (update the TEST script to edit permissions in the app).</div>';
+                    return;
+                }
+                const mkSelect = (row, roleCol) => {
+                    const opts = (row.allowedValues || ['yes', 'no']).map(v =>
+                        `<option value="${escH(v)}" ${row[roleCol] === v ? 'selected' : ''}>${escH(v)}</option>`
+                    ).join('');
+                    return `<select data-perm-key="${escH(row.featureKey)}" data-perm-role="${escH(roleCol)}" class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-[11px] font-bold text-white cursor-pointer w-full min-w-[78px]">${opts}</select>`;
+                };
+                host.innerHTML = `
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[520px] text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-700 text-[10px] uppercase tracking-wider text-slate-400">
+                                    <th class="py-2 pr-2">Feature</th>
+                                    <th class="py-2 px-1.5 text-center w-20">Owner</th>
+                                    <th class="py-2 px-1.5 text-center w-28">Pricing</th>
+                                    <th class="py-2 px-1.5 text-center w-28">Tech</th>
+                                    <th class="py-2 pl-1.5 text-center w-20">No access</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                ${loadedRows.map(r => `
+                                    <tr class="hover:bg-slate-800/40">
+                                        <td class="py-2 pr-2">
+                                            <div class="font-bold text-slate-100">${escH(r.feature)}</div>
+                                            ${r.notes ? `<div class="text-[10px] text-slate-400 leading-snug mt-0.5">${escH(r.notes)}</div>` : ''}
+                                        </td>
+                                        <td class="py-2 px-1.5 text-center"><span class="inline-block px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700 text-slate-400 font-mono text-[10px]" title="View-only">${escH(r.Owner)}</span></td>
+                                        <td class="py-2 px-1.5">${mkSelect(r, 'Pricing')}</td>
+                                        <td class="py-2 px-1.5">${mkSelect(r, 'Tech')}</td>
+                                        <td class="py-2 pl-1.5 text-center"><span class="inline-block px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700 text-slate-500 font-mono text-[10px]" title="View-only">${escH(r['No access'])}</span></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
+            }
+
+            try {
+                const resp = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(window.attachChangeoutAuth({ action: 'getPermissionsTable' }))
+                });
+                const json = await resp.json();
+                if (window.handleChangeoutAuthResponse(json)) return;
+                if (json && json.status === 'success' && Array.isArray(json.rows)) {
+                    renderTable(json.rows);
+                } else {
+                    setPermStatus((json && json.error) ? json.error : 'Could not load Permissions.', true);
+                    renderTable([]);
+                }
+            } catch (err) {
+                setPermStatus('Could not reach server to load Permissions.', true);
+                renderTable([]);
+            }
+
+            const saveBtn = document.getElementById('permissions-save-btn');
+            if (saveBtn) {
+                saveBtn.onclick = async () => {
+                    const selects = Array.from(document.querySelectorAll('#permissions-table-body select[data-perm-key]'));
+                    const updates = [];
+                    selects.forEach(sel => {
+                        const k = sel.dataset.permKey, rc = sel.dataset.permRole, v = sel.value;
+                        if (expectedSnap[k] && expectedSnap[k][rc] !== v) {
+                            updates.push({ featureKey: k, role: rc, value: v });
+                        }
+                    });
+                    if (!updates.length) {
+                        setPermStatus('No changes to save.', 'warn');
+                        return;
+                    }
+                    saveBtn.disabled = true;
+                    setPermStatus('Saving changes...', false);
+                    try {
+                        const resp = await fetch(API_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify(window.attachChangeoutAuth({ action: 'savePermissions', expected: expectedSnap, updates: updates }))
+                        });
+                        const json = await resp.json();
+                        if (window.handleChangeoutAuthResponse(json)) return;
+                        if (json && json.conflict && Array.isArray(json.rows)) {
+                            renderTable(json.rows);
+                            setPermStatus(json.error || window.getAppWording('perms_conflict_msg', 'Someone changed Permissions in the sheet meanwhile. Reloaded latest values.'), 'warn');
+                        } else if (json && json.status === 'success') {
+                            if (Array.isArray(json.rows)) renderTable(json.rows);
+                            setPermStatus('Saved ' + (json.changedCount || updates.length) + ' change(s). ' + reloadNote, false);
+                            if (typeof showToast === 'function') showToast('Permissions saved.');
+                        } else {
+                            setPermStatus((json && json.error) ? json.error : 'Save failed.', true);
+                        }
+                    } catch (err) {
+                        setPermStatus('Could not reach server to save Permissions.', true);
+                    } finally {
+                        saveBtn.disabled = false;
+                    }
+                };
+            }
         };
 
         // Issue Card navigation & return context (Part 3 + Part 4, Prompts no. 51)
@@ -4404,7 +4985,7 @@
                     .replace('{n}', String(detList.length));
                 const pills = detList.map((d, si) => {
                     const isAct = si === activeSub;
-                    return `<button type="button" onclick="window.selectIssueOnSameSystem('${escH(id)}', ${idx}, ${si})" class="px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${isAct ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-amber-200 hover:bg-slate-700 border border-amber-500/40'}">${escH(d.issueId || ('#' + (si + 1)))} &middot; ${escH(d.badge || '')}</button>`;
+                    return `<button type="button" data-sub-idx="${si}" onclick="window.selectIssueOnSameSystem('${escH(id)}', ${idx}, ${si})" class="px-2 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${isAct ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-amber-200 hover:bg-slate-700 border border-amber-500/40'}">${escH(d.issueId || ('#' + (si + 1)))} &middot; ${escH(d.badge || '')}</button>`;
                 }).join('');
                 multiHtml = `
                     <div id="issue-multi-banner" class="col-span-full bg-amber-500/15 border border-amber-400/50 rounded-xl p-2.5 flex flex-col gap-1.5">
@@ -4413,7 +4994,7 @@
                     </div>`;
             }
 
-            // Selling price container (now -> by the rule + diff)
+            // Selling price container (now -> by the rule + diff, or rulePriceNote for Part 4f)
             const nowP = Number(detail.priceNow) || (item ? Math.ceil(Number(String(item.price || '0').replace(/[^0-9.-]+/g, ''))) : 0);
             const hasRulePrice = !!(detail.priceRule && Number(detail.priceRule) > 0 && (!perms || perms.use_rule_price === 'yes'));
             let priceCellHtml = '';
@@ -4428,9 +5009,10 @@
                     <div class="flex items-center justify-between text-sm"><span class="text-slate-200 font-semibold">By the rule</span><span class="font-mono font-black text-emerald-400">${fmtMoney(ruleP)}</span></div>
                     ${dStr ? `<div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-800"><span class="text-slate-400">Difference</span><span class="font-mono font-bold ${dCls}">${escH(dStr)}</span></div>` : ''}`;
             } else {
+                const ruleNote = String(detail.rulePriceNote || '').trim() || 'Rule selling price unchanged or pending check';
                 priceCellHtml = `
                     <div class="flex items-center justify-between text-xs"><span class="text-slate-400">Posted now</span><span class="font-mono font-bold text-slate-100">${nowP ? fmtMoney(nowP) : 'Price pending'}</span></div>
-                    <div class="text-[11px] text-slate-400">Rule selling price unchanged or pending check</div>`;
+                    <div class="text-[11px] text-amber-200/90 mt-1 leading-snug">${escH(ruleNote)}</div>`;
             }
 
             // AHRI & SEER2 container
@@ -4461,11 +5043,67 @@
             const sysHeadline = [capStr, brandStr, typeStr].filter(Boolean).join(' · ') || id;
             const sysSub = [tierStr, stageStr, styleStr].filter(Boolean).join(' · ');
 
-            // What is different + Open Question
-            const whatDiffText = detail.whatDifferent || detail.whatWrong || window.getAppWording('issue_default_summary', 'Pricing check open with Randy.');
-            const qBadgeHtml = detail.questionRef
-                ? `<div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-950/80 border border-sky-500/40 text-sky-300 text-[10px] font-bold">Open: ${escH(detail.questionRef)}</div>`
+            // 4a: Open Question clickable button(s) showing Topic ONLY + link in small shared window
+            const openQs = Array.isArray(detail.openQuestions) && detail.openQuestions.length
+                ? detail.openQuestions
+                : (detail.questionRef ? detail.questionRef.replace(/^Question\s*/i, '').split(',').map(x => x.trim()).filter(Boolean).map(n => ({ num: n, topic: 'Question ' + n, sheetUrl: '' })) : []);
+            window._ISSUE_CARD_OPEN_QS = openQs;
+            const qBadgeHtml = openQs.length
+                ? `<div class="mt-2 flex flex-wrap gap-1.5">${openQs.map((oq, qi) => `<button type="button" class="issue-open-q-btn inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-950/90 hover:bg-sky-900 border border-sky-400/60 text-sky-200 text-[10px] font-bold cursor-pointer transition-colors" data-q-num="${escH(oq.num)}" onclick="window.openQuestionModal(window._ISSUE_CARD_OPEN_QS[${qi}])">Open: Question ${escH(oq.num)} &#9432;</button>`).join('')}</div>`
                 : '';
+
+            // 4e + 4f: Per-cause breakdown with selling-price shares + rulePriceNote
+            const whatDiffText = detail.whatDifferent || detail.whatWrong || window.getAppWording('issue_default_summary', 'Pricing check open with Randy.');
+            const causesList = Array.isArray(detail.causes) && detail.causes.length ? detail.causes : null;
+            let causesHtml = '';
+            if (causesList) {
+                const pricedCount = causesList.filter(c => typeof c.share === 'number' && Number.isFinite(c.share)).length;
+                const totalShare = causesList.reduce((acc, c) => acc + (typeof c.share === 'number' && Number.isFinite(c.share) ? c.share : 0), 0);
+                causesHtml = `<div class="space-y-1.5" id="issue-causes-list">` + causesList.map(c => {
+                    const hasShare = typeof c.share === 'number' && Number.isFinite(c.share);
+                    const shStr = hasShare ? ((c.share >= 0 ? '+$' : '-$') + Math.abs(Math.round(c.share)).toLocaleString('en-US')) : '';
+                    const shCls = hasShare ? (c.share > 0 ? 'text-rose-300' : (c.share < 0 ? 'text-emerald-300' : 'text-slate-300')) : 'text-sky-300';
+                    return `<div class="issue-cause-row flex items-start justify-between gap-2 text-xs sm:text-sm">
+                        <span class="font-semibold text-amber-50 leading-snug break-words">${escH(c.label)}</span>
+                        ${hasShare ? `<span class="font-mono font-bold shrink-0 ${shCls}">${escH(shStr)}</span>` : `<span class="px-1.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/40 text-sky-300 text-[10px] font-bold shrink-0">Info</span>`}
+                    </div>`;
+                }).join('') + (pricedCount > 1 ? `<div class="flex items-center justify-between pt-1.5 mt-1 border-t border-amber-500/30 text-xs font-extrabold">
+                    <span class="text-amber-200 uppercase tracking-wider text-[10px]">Total difference</span>
+                    <span class="font-mono ${totalShare > 0 ? 'text-rose-300' : 'text-emerald-300'}">${totalShare >= 0 ? '+$' : '-$'}${Math.abs(Math.round(totalShare)).toLocaleString('en-US')}</span>
+                </div>` : '') + `</div>`;
+            } else {
+                causesHtml = `<div class="text-xs sm:text-sm font-semibold text-amber-50 leading-relaxed break-words">${escH(whatDiffText)}</div>`;
+            }
+            const ruleNoteHtml = detail.rulePriceNote
+                ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300 text-[10px] font-bold">${escH(detail.rulePriceNote)}</div>`
+                : '';
+
+            // 4d: Models cell — hide blank lines, hide whole Models box when all 3 are empty!
+            const modelLines = [
+                odModel ? `<div class="text-xs text-slate-200 break-all"><span class="text-slate-400">OD:</span> <span class="font-mono">${escH(odModel)}</span></div>` : '',
+                idModel ? `<div class="text-xs text-slate-200 break-all"><span class="text-slate-400">ID:</span> <span class="font-mono">${escH(idModel)}</span></div>` : '',
+                id2Model ? `<div class="text-xs text-slate-200 break-all"><span class="text-slate-400">ID 2:</span> <span class="font-mono">${escH(id2Model)}</span></div>` : ''
+            ].filter(Boolean);
+
+            // 4h: Clean links on the card (gated by issue_sheet_link === 'yes'; plain text when no URL or denied!)
+            const allowLinks = !perms || perms.issue_sheet_link === 'yes';
+            const cleanHttps = u => (allowLinks && u && /^https:\/\//i.test(String(u))) ? String(u) : '';
+            const randyUrl = cleanHttps(detail.randyUrl);
+            const catalogUrl = cleanHttps(detail.catalogUrl);
+            const catalogPdfUrl = cleanHttps(detail.catalogPdfUrl);
+            const randyLbl = window.getAppWording('link_randy_sheet', "Randy's sheet");
+            const catLbl = window.getAppWording('link_catalog', 'Catalog');
+            const pdfLbl = detail.catalogPdfLabel || catalogPage || window.getAppWording('link_catalog_pdf', 'Catalog PDF');
+
+            const randyLinkHtml = randyUrl
+                ? `<a id="issue-link-randy" href="${escH(randyUrl)}" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:text-sky-200 underline font-mono text-xs break-words">${escH(randyRef || randyLbl)} &#8599;</a>`
+                : `<span class="text-xs font-mono text-slate-200 break-words">${escH(randyRef || '—')}</span>`;
+            const catRowHtml = catalogUrl
+                ? `<a id="issue-link-catalog" href="${escH(catalogUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-[11px] font-bold transition-colors">${escH(catLbl)} &#8599;</a>`
+                : '';
+            const pdfRowHtml = catalogPdfUrl
+                ? `<a id="issue-link-pdf" href="${escH(catalogPdfUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-[11px] font-bold transition-colors">${escH(pdfLbl)} &#8599;</a>`
+                : (catalogPage ? `<span class="text-xs font-mono text-slate-200 break-words">${escH(catalogPage)}</span>` : `<span class="text-xs text-slate-500">—</span>`);
 
             // Action buttons (strictly gated by payload.permissions)
             const canUseRule = !!(
@@ -4480,7 +5118,7 @@
             const safeUrl = (
                 detail.sheetUrl &&
                 /^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(detail.sheetUrl) &&
-                (!perms || perms.issue_sheet_link === 'yes')
+                allowLinks
             ) ? detail.sheetUrl : '';
             const openSheetLabel = window.getAppWording('card_btn_open_sheet', 'Open Issues row');
             const closeLabel = window.getAppWording('card_btn_close', 'Close');
@@ -4524,7 +5162,42 @@
                 document.body.appendChild(modal);
             }
 
-            // Populate Header (big issue ID + issue type + Price Book ID)
+            const canMapCard = !perms || perms.map_columns === 'yes';
+            window._ISSUE_CARD_CUSTOMIZING = !!window._ISSUE_CARD_CUSTOMIZING;
+            window._ISSUE_CARD_LAST_ARGS = [id, idx, activeSub];
+            window.toggleIssueCardCustomize = function () {
+                window._ISSUE_CARD_CUSTOMIZING = !window._ISSUE_CARD_CUSTOMIZING;
+                const a = window._ISSUE_CARD_LAST_ARGS || [id, idx, activeSub];
+                window.renderIssueDetailModal(a[0], a[1], a[2]);
+            };
+            window.addIssueCardField = function (fieldKey) {
+                if (!fieldKey) return;
+                const cur = (Array.isArray(window.issueCardLayout) ? window.issueCardLayout : window.ISSUE_CARD_LAYOUT_DEFAULT).slice();
+                const tok = 'field:' + fieldKey;
+                if (cur.indexOf(tok) < 0) cur.push(tok);
+                window.LayoutStore.saveIssueCardLayout(cur);
+                const a = window._ISSUE_CARD_LAST_ARGS || [id, idx, activeSub];
+                window.renderIssueDetailModal(a[0], a[1], a[2]);
+            };
+            window.moveIssueCardCell = function (pos, delta) {
+                const cur = (Array.isArray(window.issueCardLayout) ? window.issueCardLayout : window.ISSUE_CARD_LAYOUT_DEFAULT).slice();
+                const np = pos + delta;
+                if (np < 0 || np >= cur.length) return;
+                const tmp = cur[pos]; cur[pos] = cur[np]; cur[np] = tmp;
+                window.LayoutStore.saveIssueCardLayout(cur);
+                const a = window._ISSUE_CARD_LAST_ARGS || [id, idx, activeSub];
+                window.renderIssueDetailModal(a[0], a[1], a[2]);
+            };
+            window.removeIssueCardCell = function (pos) {
+                const cur = (Array.isArray(window.issueCardLayout) ? window.issueCardLayout : window.ISSUE_CARD_LAYOUT_DEFAULT).slice();
+                if (cur.length <= 1) return;
+                cur.splice(pos, 1);
+                window.LayoutStore.saveIssueCardLayout(cur);
+                const a = window._ISSUE_CARD_LAST_ARGS || [id, idx, activeSub];
+                window.renderIssueDetailModal(a[0], a[1], a[2]);
+            };
+
+            // Populate Header (big issue ID + issue type + Price Book ID + Customize button)
             const titleWrap = document.getElementById('issue-detail-title-wrap');
             if (titleWrap) {
                 titleWrap.innerHTML = `
@@ -4532,6 +5205,95 @@
                         <span class="text-sm sm:text-base font-black text-amber-300 tracking-wide truncate">&#9888; ${escH(detail.badge || 'Pricing issue')}</span>
                         <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 font-mono text-[11px] font-bold text-amber-200">${escH(detail.issueId || 'ISSUE')}</span>
                         <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] font-bold text-slate-200">${escH(id)}</span>
+                        ${canMapCard ? `<button type="button" id="issue-card-customize-btn" onclick="window.toggleIssueCardCustomize()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-[10px] font-bold cursor-pointer">${window._ISSUE_CARD_CUSTOMIZING ? 'Done' : 'Customize'}</button>` : ''}
+                    </div>`;
+            }
+
+            // Build each modular container cell according to window.issueCardLayout (1b/1c)
+            const builtInCells = {
+                causes: `<div data-issue-cell="whatDifferent" class="col-span-full bg-amber-950/40 border border-amber-500/45 rounded-xl p-3">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">What Is Different</div>
+                    ${causesHtml}
+                    ${qBadgeHtml}
+                </div>`,
+                system: `<div data-issue-cell="system" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">System</div>
+                    <div class="text-xs sm:text-sm font-bold text-white break-words">${escH(sysHeadline)}</div>
+                    ${sysSub ? `<div class="text-[11px] text-slate-300 break-words">${escH(sysSub)}</div>` : ''}
+                    <div class="text-[11px] font-mono text-slate-400">Price Book ID: <span class="text-slate-200 font-bold">${escH(id)}</span></div>
+                </div>`,
+                sellingPrice: `<div data-issue-cell="price" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Selling Price</div>
+                    ${priceCellHtml}
+                    ${ruleNoteHtml}
+                </div>`,
+                ahriRating: `<div data-issue-cell="ahri" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">AHRI &amp; Rating</div>
+                    ${ahriHtml}
+                    ${seerHtml}
+                </div>`,
+                models: modelLines.length ? `<div data-issue-cell="models" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Models</div>
+                    ${modelLines.join('')}
+                </div>` : '',
+                references: `<div data-issue-cell="whereToCheck" class="col-span-full bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${escH(randyLbl)}</div>
+                        <div class="mt-0.5">${randyLinkHtml}</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Catalog &amp; PDF</div>
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5">${catRowHtml}${pdfRowHtml}</div>
+                    </div>
+                </div>`
+            };
+
+            const allowedFields = window.getAllowedGridFields();
+            const fieldLabelMap = {};
+            allowedFields.forEach(f => { fieldLabelMap[f.key] = f.label; });
+
+            const activeLayout = (Array.isArray(window.issueCardLayout) && window.issueCardLayout.length)
+                ? window.issueCardLayout
+                : window.ISSUE_CARD_LAYOUT_DEFAULT;
+
+            const cellsHtml = activeLayout.map((cellKey, cPos) => {
+                if (builtInCells[cellKey] !== undefined) return builtInCells[cellKey];
+                if (String(cellKey).indexOf('field:') === 0) {
+                    const fKey = String(cellKey).slice(6);
+                    if (!window.isFieldKeyAllowedForUser(fKey)) return ''; // Disallowed field -> empty, no error (1b)
+                    const val = window.getSystemFieldValue(item || { sourceRow: id }, fKey);
+                    const lbl = fieldLabelMap[fKey] || fKey;
+                    return `<div data-issue-cell="${escH(cellKey)}" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${escH(lbl)}</div>
+                        <div class="text-xs font-mono text-slate-100 break-words">${escH(val !== '' && val !== null && val !== undefined ? val : '—')}</div>
+                    </div>`;
+                }
+                return '';
+            }).filter(Boolean).join('');
+
+            let customizeBarHtml = '';
+            if (canMapCard && window._ISSUE_CARD_CUSTOMIZING) {
+                const addOpts = allowedFields.map(f => `<option value="${escH(f.key)}">${escH(f.label)}</option>`).join('');
+                const chips = activeLayout.map((ck, ci) => {
+                    const nm = ck.indexOf('field:') === 0 ? (fieldLabelMap[ck.slice(6)] || ck.slice(6)) : ck;
+                    return `<div class="flex items-center gap-1 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-[11px]">
+                        <span class="font-semibold text-slate-200">${escH(nm)}</span>
+                        <button type="button" onclick="window.moveIssueCardCell(${ci}, -1)" class="text-slate-400 hover:text-white px-0.5 cursor-pointer" title="Move up">&uarr;</button>
+                        <button type="button" onclick="window.moveIssueCardCell(${ci}, 1)" class="text-slate-400 hover:text-white px-0.5 cursor-pointer" title="Move down">&darr;</button>
+                        ${ck.indexOf('field:') === 0 ? `<button type="button" onclick="window.removeIssueCardCell(${ci})" class="text-rose-400 hover:text-rose-300 px-0.5 cursor-pointer" title="Remove">&times;</button>` : ''}
+                    </div>`;
+                }).join('');
+                customizeBarHtml = `
+                    <div id="issue-card-customize-panel" class="mb-3 rounded-xl bg-slate-950 border border-sky-500/40 p-3 space-y-2 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Customize Issue Card Fields</span>
+                            <button type="button" id="btn-reset-issue-card-layout" onclick="window.resetIssueCardLayout(); const a=window._ISSUE_CARD_LAST_ARGS; if(a) window.renderIssueDetailModal(a[0],a[1],a[2]);" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-[10px] font-bold cursor-pointer">Reset to standard</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">${chips}</div>
+                        <div class="flex gap-2">
+                            <select id="issue-card-add-field-select" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-100">${addOpts}</select>
+                            <button type="button" id="issue-card-add-field-btn" onclick="window.addIssueCardField(document.getElementById('issue-card-add-field-select').value)" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">+ Add field</button>
+                        </div>
                     </div>`;
             }
 
@@ -4539,44 +5301,10 @@
             const bodyEl = document.getElementById('issue-detail-body');
             if (bodyEl) {
                 bodyEl.innerHTML = `
+                    ${customizeBarHtml}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         ${multiHtml}
-                        <div data-issue-cell="whatDifferent" class="col-span-full bg-amber-950/40 border border-amber-500/45 rounded-xl p-3">
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mb-1">What Is Different</div>
-                            <div class="text-xs sm:text-sm font-semibold text-amber-50 leading-relaxed break-words">${escH(whatDiffText)}</div>
-                            ${qBadgeHtml}
-                        </div>
-                        <div data-issue-cell="system" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">System</div>
-                            <div class="text-xs sm:text-sm font-bold text-white break-words">${escH(sysHeadline)}</div>
-                            ${sysSub ? `<div class="text-[11px] text-slate-300 break-words">${escH(sysSub)}</div>` : ''}
-                            <div class="text-[11px] font-mono text-slate-400">Price Book ID: <span class="text-slate-200 font-bold">${escH(id)}</span></div>
-                        </div>
-                        <div data-issue-cell="price" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Selling Price</div>
-                            ${priceCellHtml}
-                        </div>
-                        <div data-issue-cell="ahri" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">AHRI &amp; Rating</div>
-                            ${ahriHtml}
-                            ${seerHtml}
-                        </div>
-                        <div data-issue-cell="models" class="bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 flex flex-col gap-1">
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Models</div>
-                            <div class="text-xs text-slate-200 break-all"><span class="text-slate-400">OD:</span> <span class="font-mono">${escH(odModel || '—')}</span></div>
-                            <div class="text-xs text-slate-200 break-all"><span class="text-slate-400">ID:</span> <span class="font-mono">${escH(idModel || '—')}</span></div>
-                            ${id2Model ? `<div class="text-xs text-slate-200 break-all"><span class="text-slate-400">ID 2:</span> <span class="font-mono">${escH(id2Model)}</span></div>` : ''}
-                        </div>
-                        <div data-issue-cell="whereToCheck" class="col-span-full bg-slate-950/75 border border-slate-700/70 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Randy's Sheet</div>
-                                <div class="text-xs font-mono text-slate-200 break-words mt-0.5">${escH(randyRef || '—')}</div>
-                            </div>
-                            <div>
-                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Catalog Page / Book</div>
-                                <div class="text-xs font-mono text-slate-200 break-words mt-0.5">${escH(catalogPage || '—')}</div>
-                            </div>
-                        </div>
+                        ${cellsHtml}
                     </div>
                     <div class="flex flex-wrap items-center gap-2 mt-3">
                         ${canUseRule ? `<button type="button" id="btn-use-rule-price" onclick="window.applyIssueRulePriceToQuote('${escH(id)}', ${idx}, ${activeSub})" class="flex-1 min-w-[190px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold tracking-wide shadow cursor-pointer transition-colors">&#10003; ${escH(useRuleLabel)}</button>` : ''}
@@ -4617,7 +5345,8 @@
             navOpts = navOpts || {};
             const detList = window.getSystemIssueDetailsList(id);
             const perms = window.HVAC_PERMISSIONS;
-            const canSeeDetails = detList.length > 0 && (!perms || perms.issue_card_details === 'yes' || perms.bell_issues === 'yes');
+            if (perms && perms.badge_tap === 'no') return;
+            const canSeeDetails = detList.length > 0 && (!perms || (perms.badge_tap === 'yes' && (perms.issue_card_details === 'yes' || perms.bell_issues === 'yes')));
             if (!canSeeDetails) {
                 const techMsg = window.getAppWording('tech_badge_note', '\u26a0 Pricing issue \u2014 let Randy know');
                 if (typeof showToast === 'function') showToast(techMsg);
@@ -4724,6 +5453,11 @@
                 window.HVAC_ISSUE_DETAILS_LIST = fbList;
             }
             window.HVAC_ALERTS = result.alerts || null;
+            if (result.user && result.user.email && window.LayoutStore) {
+                window.LayoutStore.activateForUser(result.user.email);
+            }
+            if (typeof window.populateInspectorMappingOptions === 'function') window.populateInspectorMappingOptions();
+            if (typeof window.applyPagePermissionsUI === 'function') window.applyPagePermissionsUI();
             renderGrid();
             processAuditFlags();
             if (typeof refreshSiteDependentUI === 'function') refreshSiteDependentUI();
@@ -7601,7 +8335,7 @@
             return {
                 format: 'platts-proposal-config',
                 schemaVersion: 1,
-                appVersion: 'v10.19.00',
+                appVersion: 'v10.20.00',
                 exportedAt:
                     new Date().toISOString(),
 
@@ -7795,7 +8529,7 @@
             link.href = url;
 
             link.download =
-                `platts_config_v10.19.00_${stamp}.json`;
+                `platts_config_v10.20.00_${stamp}.json`;
 
             document.body.appendChild(link);
 
@@ -8101,8 +8835,8 @@
                 if (isIncludedAllowance) {
                     allowanceState = window.ensureIncludedAllowanceState(item.label);
                     hasCustomNote = allowanceState.customNote && allowanceState.customNote.trim() !== '';
-                    isInternalNote = hasCustomNote && allowanceState.scopePlacement === 'internal';
-                    isProposalNote = hasCustomNote && allowanceState.scopePlacement !== 'internal';
+                    isInternalNote = hasCustomNote && (allowanceState.noteVisibility === 'internal' || allowanceState.scopePlacement === 'internal' || allowanceState.scopePlacement === 'omit');
+                    isProposalNote = hasCustomNote && !isInternalNote;
                 }
 
                 let rowBorderColor = 'border-slate-700/50';
@@ -8130,6 +8864,7 @@
                     if (allowanceState.scopePlacement === 'inline') placementDesc = "Proposal note: Build Into Scope";
                     else if (allowanceState.scopePlacement === 'end') placementDesc = "Proposal note: End of Installation Scope";
                     else if (allowanceState.scopePlacement === 'separate') placementDesc = "Proposal note: Separate Scope Line";
+                    else if (allowanceState.scopePlacement === 'omit') placementDesc = "Do Not Print";
 
                     noteIconHtml = `
                 <button type="button" data-label="${window.escapePage2HeaderHtml(item.label)}" onclick="event.preventDefault(); event.stopPropagation(); window.openIncludedAllowanceScopeModal(this.dataset.label)" class="ml-1.5 text-emerald-500 hover:text-emerald-400 transition-colors" title="${placementDesc}">
@@ -8552,6 +9287,8 @@
                     disconnectType: meta.type === 'disconnect' ? 'non-fused' : '',
                     customNote: '',
                     scopePlacement: 'inline',
+                    noteVisibility: 'print',
+                    placementVersion: 2,
                     priceSource: 'local-config'
                 };
             }
@@ -8657,11 +9394,12 @@
             const getW = (k, fb) => typeof window.getAppWording === 'function' ? window.getAppWording(k, fb) : fb;
             const locMap = { 'condenser': 'Condenser', 'air-handler': 'Air Handler', 'both': 'Both', 'custom': 'Custom' };
             const discMap = { 'non-fused': 'Non-Fused', 'fused': 'Fused', 'breaker': 'Breaker Disconnect', 'custom': 'Custom' };
+            const effPlace = state.scopePlacement === 'internal' ? 'inline' : (state.scopePlacement || 'inline');
             const placeMap = {
                 'inline': getW('smart_scope_build_into', 'Build into scope'),
                 'end': getW('smart_scope_end_of_scope', 'End of installation scope'),
                 'separate': getW('smart_scope_separate_line', 'Separate scope line'),
-                'internal': getW('smart_scope_internal_only', 'Internal note only')
+                'omit': getW('smart_scope_do_not_print', 'Do not print')
             };
 
             const parts = [];
@@ -8669,11 +9407,8 @@
             if (meta.type === 'disconnect') {
                 parts.push(discMap[state.disconnectType] || state.disconnectType || 'Non-Fused');
             }
-            const hasNote = !!(state.customNote && state.customNote.trim() !== '');
-            // Show placement ONLY when there is a custom note (I-47: placement moves only the note)
-            if (hasNote) {
-                parts.push(placeMap[state.scopePlacement] || getW('smart_scope_inline_note', 'Inline with item'));
-            }
+            // Part 5e (I-47): ALWAYS show item Placement even when no custom note is entered
+            parts.push(placeMap[effPlace] || getW('smart_scope_build_into', 'Build into scope'));
             if (meta.type === 'disconnect') {
                 const whipSel = !!(window.proposalAppState.includedAllowances &&
                     window.proposalAppState.includedAllowances['Electrical Whip (High Voltage)'] &&
@@ -8685,7 +9420,9 @@
                     window.proposalAppState.includedAllowances['Non-Fused Disconnect Box'].selected);
                 parts.push(discSel ? 'disconnect: Yes' : 'disconnect: No');
             }
-            parts.push(hasNote ? getW('smart_scope_note_set', 'note: custom') : getW('smart_scope_note_none', 'note: none'));
+            const hasNote = !!(state.customNote && state.customNote.trim() !== '');
+            const isInternalNote = state.noteVisibility === 'internal' || state.scopePlacement === 'internal';
+            parts.push(hasNote ? (isInternalNote ? 'note: internal' : getW('smart_scope_note_set', 'note: custom')) : getW('smart_scope_note_none', 'note: none'));
             return parts.join(' \u00b7 ');
         };
 
@@ -8813,7 +9550,17 @@
 
             const isDisconnect = meta.type === 'disconnect';
             const isWhip = meta.type === 'whip';
-            const hasNote = !!(state.customNote && state.customNote.trim() !== '');
+            // Map legacy 'internal' placement cleanly to 'inline' + internal note visibility (Part 5d)
+            const effPlacement = state.scopePlacement === 'internal' ? 'inline' : (state.scopePlacement || 'inline');
+            const effNoteVis = (state.noteVisibility === 'internal' || state.scopePlacement === 'internal') ? 'internal' : 'print';
+
+            const manualKey = isDisconnect ? 'disconnect' : 'whip';
+            const manualState = typeof getInstallationScopeState === 'function' ? getInstallationScopeState(manualKey) : 'default';
+            const manualLabelMap = { 'existing': 'Existing', 'new': 'New', 'notIncluded': 'Not Included' };
+            const manualNoticeHtml = (manualState && manualState !== 'default')
+                ? `<div id="ia_manual_override_notice" class="rounded-lg bg-amber-950/50 border border-amber-500/40 px-3 py-2 text-[11px] text-amber-200 leading-snug">${escH(getW('smart_scope_manual_override_note', 'Manual Installation Scope is set ({state}) and takes priority over Placement.').replace('{state}', manualLabelMap[manualState] || manualState))}</div>`
+                : '';
+
             const whipAlreadySel = !!(window.proposalAppState.includedAllowances &&
                 window.proposalAppState.includedAllowances['Electrical Whip (High Voltage)'] &&
                 window.proposalAppState.includedAllowances['Electrical Whip (High Voltage)'].selected);
@@ -8821,8 +9568,9 @@
                 window.proposalAppState.includedAllowances['Non-Fused Disconnect Box'] &&
                 window.proposalAppState.includedAllowances['Non-Fused Disconnect Box'].selected);
 
-            const placementHint = getW('smart_scope_placement_hint', 'Placement applies to the note');
-            const placementEmptyHint = getW('smart_scope_placement_empty_hint', 'Add a custom note to choose where it appears');
+            const placementHelp = getW('smart_scope_placement_help', 'Choose where this item appears in the proposal.');
+            const lblPrintNote = getW('smart_scope_note_vis_print', 'Print this note');
+            const lblInternalNote = getW('smart_scope_note_vis_internal', 'Internal only');
 
             overlay.innerHTML = `
         <div id="ia-scope-panel" class="bg-slate-800 border border-slate-600 rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden">
@@ -8835,6 +9583,8 @@
             </div>
 
             <div class="p-5 flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-4">
+                ${manualNoticeHtml}
+
                 <div>
                     <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Location</label>
                     <select id="ia_scope_loc" class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500">
@@ -8857,20 +9607,30 @@
                 </div>
                 ` : ''}
 
-                <div>
-                    <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Custom Note</label>
-                    <textarea id="ia_scope_note" rows="2" class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500" placeholder="Optional details...">${window.escapePage2HeaderHtml(state.customNote || '')}</textarea>
+                <div id="ia_scope_placement_wrap">
+                    <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-1">Placement</label>
+                    <div id="ia_scope_placement_hint" class="text-[11px] text-slate-400 mb-1.5">${escH(placementHelp)}</div>
+                    <select id="ia_scope_placement" class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500">
+                        <option value="inline" ${effPlacement === 'inline' ? 'selected' : ''}>Build Into Scope</option>
+                        <option value="end" ${effPlacement === 'end' ? 'selected' : ''}>End of Installation Scope</option>
+                        <option value="separate" ${effPlacement === 'separate' ? 'selected' : ''}>Separate Scope Line</option>
+                        <option value="omit" ${effPlacement === 'omit' ? 'selected' : ''}>Do Not Print</option>
+                    </select>
                 </div>
 
-                <div id="ia_scope_placement_wrap" class="${hasNote ? '' : 'opacity-60'} transition-opacity">
-                    <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-1">Scope Note Placement</label>
-                    <div id="ia_scope_placement_hint" class="text-[11px] text-amber-300/90 mb-1.5">${escH(placementHint)}${hasNote ? '' : (' — ' + escH(placementEmptyHint))}</div>
-                    <select id="ia_scope_placement" ${hasNote ? '' : 'disabled'} class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500 ${hasNote ? '' : 'cursor-not-allowed bg-slate-900/50 text-slate-500'}">
-                        <option value="inline" ${state.scopePlacement === 'inline' ? 'selected' : ''}>Build Into Scope</option>
-                        <option value="end" ${state.scopePlacement === 'end' ? 'selected' : ''}>End of Installation Scope</option>
-                        <option value="separate" ${state.scopePlacement === 'separate' ? 'selected' : ''}>Separate Scope Line</option>
-                        <option value="internal" ${state.scopePlacement === 'internal' ? 'selected' : ''}>Internal Note Only</option>
-                    </select>
+                <div>
+                    <label class="block text-[11px] uppercase font-bold text-slate-400 tracking-wider mb-1.5">Custom Note (optional)</label>
+                    <textarea id="ia_scope_note" rows="2" class="w-full bg-slate-900 border border-slate-600 text-white text-sm rounded px-3 py-2 outline-none focus:border-blue-500" placeholder="Optional details that travel with this item...">${window.escapePage2HeaderHtml(state.customNote || '')}</textarea>
+                    <div class="flex flex-wrap items-center gap-4 mt-2">
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input type="radio" id="ia_note_vis_print" name="ia_note_visibility" value="print" ${effNoteVis !== 'internal' ? 'checked' : ''} class="w-4 h-4 text-emerald-500 bg-slate-900 border-slate-600 focus:ring-emerald-500">
+                            <span class="text-xs font-medium text-slate-300 group-hover:text-white">${escH(lblPrintNote)}</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input type="radio" id="ia_note_vis_internal" name="ia_note_visibility" value="internal" ${effNoteVis === 'internal' ? 'checked' : ''} class="w-4 h-4 text-amber-500 bg-slate-900 border-slate-600 focus:ring-amber-500">
+                            <span class="text-xs font-medium text-slate-300 group-hover:text-white">${escH(lblInternalNote)}</span>
+                        </label>
+                    </div>
                 </div>
                 
                 ${isDisconnect ? `
@@ -8920,26 +9680,9 @@
                     headerId: 'ia-scope-header',
                     isPanel: true,
                     defaultWidth: 460,
-                    defaultHeight: 600,
+                    defaultHeight: 620,
                     closeFn: () => window.closeIncludedAllowanceModal()
                 });
-            }
-
-            // Live enable/disable Scope Note Placement as custom note is typed/cleared (I-47)
-            const noteEl = document.getElementById('ia_scope_note');
-            const placeEl = document.getElementById('ia_scope_placement');
-            const placeWrap = document.getElementById('ia_scope_placement_wrap');
-            const hintEl = document.getElementById('ia_scope_placement_hint');
-            if (noteEl && placeEl && placeWrap && hintEl) {
-                const syncPlacementUI = () => {
-                    const filled = noteEl.value.trim() !== '';
-                    placeEl.disabled = !filled;
-                    placeEl.classList.toggle('cursor-not-allowed', !filled);
-                    placeEl.classList.toggle('text-slate-500', !filled);
-                    placeWrap.classList.toggle('opacity-60', !filled);
-                    hintEl.textContent = filled ? placementHint : (placementHint + ' \u2014 ' + placementEmptyHint);
-                };
-                noteEl.addEventListener('input', syncPlacementUI);
             }
         };
 
@@ -8950,6 +9693,9 @@
             state.location = document.getElementById('ia_scope_loc').value;
             state.customNote = document.getElementById('ia_scope_note').value.trim();
             state.scopePlacement = document.getElementById('ia_scope_placement').value;
+            const visEl = document.querySelector('input[name="ia_note_visibility"]:checked');
+            state.noteVisibility = (visEl && visEl.value === 'internal') ? 'internal' : 'print';
+            state.placementVersion = 2;
 
             if (meta.type === 'disconnect') {
                 const typeEl = document.getElementById('ia_scope_type');
@@ -9004,11 +9750,13 @@
                         const def = typeof window.getSmartScopeItemDef === 'function' ? window.getSmartScopeItemDef(label) : null;
                         const meta = window.INCLUDED_ALLOWANCE_ITEMS[label] || {};
 
-                        const placement = state.scopePlacement || 'internal';
-                        const audience = placement === 'internal' ? 'internal' : 'proposal';
+                        const placement = state.scopePlacement || 'inline';
+                        const isInternal = state.noteVisibility === 'internal' || placement === 'internal' || placement === 'omit';
+                        const audience = isInternal ? 'internal' : 'proposal';
 
-                        let placementLabel = 'Internal Note Only';
-                        if (placement === 'inline') placementLabel = 'Build Into Scope';
+                        let placementLabel = 'Build Into Scope';
+                        if (state.noteVisibility === 'internal' || placement === 'internal') placementLabel = 'Internal Only';
+                        else if (placement === 'omit') placementLabel = 'Do Not Print';
                         else if (placement === 'end') placementLabel = 'End of Installation Scope';
                         else if (placement === 'separate') placementLabel = 'Separate Scope Line';
 
@@ -13027,7 +13775,7 @@
                 scopeStates[key] = typeof getInstallationScopeState === 'function' ? getInstallationScopeState(key) : 'default';
             });
 
-            // Disconnect/Whip explicit handling (merge with Smart Scope allowences)
+            // Disconnect/Whip explicit handling (merge with Smart Scope allowances; Part 5 I-47)
             const disconnectScope = typeof window.ensureIncludedAllowanceState === 'function' ? window.ensureIncludedAllowanceState('Non-Fused Disconnect Box') : { selected: false };
             const whipScope = typeof window.ensureIncludedAllowanceState === 'function' ? window.ensureIncludedAllowanceState('Electrical Whip (High Voltage)') : { selected: false };
 
@@ -13037,6 +13785,7 @@
             const processSmartScopeItem = (scopeRes, defaultNoun, manualState) => {
                 let baseNoun = defaultNoun;
                 let isPlural = false;
+                let includeInMainParagraph = true;
 
                 if (scopeRes.selected) {
                     if (defaultNoun === 'disconnect') {
@@ -13053,13 +13802,45 @@
                         else if (scopeRes.location === 'both') { baseNoun = `indoor and outdoor ${baseNoun}s`; isPlural = true; }
                     }
 
-                    if (scopeRes.customNote) {
-                        if (scopeRes.scopePlacement === 'inline' && manualState === 'default') {
-                            baseNoun += ` ${scopeRes.customNote}`;
-                        } else if (scopeRes.scopePlacement === 'end') {
-                            includedScopeEndNotes.push(scopeRes.customNote);
-                        } else if (scopeRes.scopePlacement === 'separate') {
-                            includedScopeSeparateNotes.push(scopeRes.customNote);
+                    const rawNote = String(scopeRes.customNote || '').trim();
+                    const isV2 = scopeRes.placementVersion === 2;
+
+                    if (!isV2) {
+                        // Legacy path (5d): old saved proposals/drafts without placementVersion: 2 print exact legacy text until edited
+                        if (rawNote) {
+                            if (scopeRes.scopePlacement === 'inline' && manualState === 'default') {
+                                baseNoun += ` ${rawNote}`;
+                            } else if (scopeRes.scopePlacement === 'end') {
+                                includedScopeEndNotes.push(rawNote);
+                            } else if (scopeRes.scopePlacement === 'separate') {
+                                includedScopeSeparateNotes.push(rawNote);
+                            }
+                            // Legacy 'internal': keep note internal; item stays in main paragraph
+                        }
+                    } else {
+                        // v2 item-level placement (5a/5b/5c): Placement moves the item's OWN sentence even without a custom note
+                        const noteIsInternal = scopeRes.noteVisibility === 'internal' || scopeRes.scopePlacement === 'internal';
+                        const printedNote = (rawNote && !noteIsInternal) ? rawNote : '';
+                        const effPlacement = scopeRes.scopePlacement === 'internal' ? 'inline' : (scopeRes.scopePlacement || 'inline');
+
+                        if (manualState !== 'default') {
+                            // Manual Installation Scope override wins; optional printed custom note travels with it
+                            if (printedNote) baseNoun += ` (${printedNote})`;
+                        } else if (effPlacement === 'inline') {
+                            if (printedNote) baseNoun += ` (${printedNote})`;
+                            includeInMainParagraph = true;
+                        } else if (effPlacement === 'end') {
+                            includeInMainParagraph = false;
+                            const nounPhrase = isPlural ? `new ${baseNoun}` : `a new ${baseNoun}`;
+                            const noteSuffix = printedNote ? ` (${printedNote})` : '';
+                            includedScopeEndNotes.push(`We will install ${nounPhrase}${noteSuffix}.`);
+                        } else if (effPlacement === 'separate') {
+                            includeInMainParagraph = false;
+                            const lineNote = printedNote ? ` (${printedNote})` : '';
+                            includedScopeSeparateNotes.push(`New ${baseNoun}${lineNote}`);
+                        } else if (effPlacement === 'omit') {
+                            // Do Not Print: omit from proposal text (still included in price)
+                            includeInMainParagraph = false;
                         }
                     }
                 }
@@ -13067,7 +13848,8 @@
                 return {
                     existing: `${baseNoun}`,
                     new: `${baseNoun}`,
-                    isPlural: isPlural
+                    isPlural: isPlural,
+                    includeInMainParagraph: includeInMainParagraph
                 };
             };
 
@@ -13105,12 +13887,12 @@
                 else if (st === 'replace') replaceItems.push(phrase);
             });
 
-            // Smart Scope Auto-Push (if manual is silent but smart scope active)
-            if (activeKeys.includes('disconnect') && scopeStates.disconnect === 'default' && disconnectScope.selected) {
+            // Smart Scope Auto-Push (only when manual is silent, smart scope active, AND placement keeps it in main paragraph)
+            if (activeKeys.includes('disconnect') && scopeStates.disconnect === 'default' && disconnectScope.selected && PhraseMap.disconnect.includeInMainParagraph) {
                 if (PhraseMap.disconnect.isPlural) pluralNewItems.push(`new ${PhraseMap.disconnect.new}`);
                 else newItems.push(PhraseMap.disconnect.new);
             }
-            if (activeKeys.includes('whip') && scopeStates.whip === 'default' && whipScope.selected) {
+            if (activeKeys.includes('whip') && scopeStates.whip === 'default' && whipScope.selected && PhraseMap.whip.includeInMainParagraph) {
                 if (PhraseMap.whip.isPlural) pluralNewItems.push(`new ${PhraseMap.whip.new}`);
                 else newItems.push(PhraseMap.whip.new);
             }
@@ -14928,9 +15710,41 @@
             saveAppState(); renderGrid(); if (typeof updateProposalCartUI === 'function') updateProposalCartUI();
         }
 
+        let _DEFAULT_APP_STATE_SNAP = null;
+        window.captureDefaultAppState = function () {
+            if (!_DEFAULT_APP_STATE_SNAP && typeof appState === 'object' && appState) {
+                _DEFAULT_APP_STATE_SNAP = JSON.stringify(appState);
+            }
+        };
+        window.resetGridLayoutToStandard = function () {
+            if (!_DEFAULT_APP_STATE_SNAP) return;
+            const preservedFilters = appState.activeFilters || {};
+            const preservedSort = appState.resultSort || null;
+            const preservedLimit = appState.resultLimit || null;
+            const def = JSON.parse(_DEFAULT_APP_STATE_SNAP);
+            Object.keys(appState).forEach(k => delete appState[k]);
+            Object.assign(appState, def);
+            appState.activeFilters = preservedFilters;
+            appState.resultSort = preservedSort;
+            appState.resultLimit = preservedLimit;
+            sanitizeAppState();
+            saveAppState();
+            if (typeof syncCoastalDiffToggleFromState === 'function') syncCoastalDiffToggleFromState();
+            if (typeof updatePrefLayoutUI === 'function') updatePrefLayoutUI();
+            if (typeof updateDensityUI === 'function') updateDensityUI();
+            if (typeof renderSidebarSelectors === 'function') renderSidebarSelectors();
+            if (typeof selectColumnForInspector === 'function') selectColumnForInspector(0);
+            if (typeof renderGrid === 'function') renderGrid();
+            if (typeof showToast === 'function') showToast('Grid layout reset to standard.');
+        };
+
         function saveAppState() {
             if (!appStateHydrated) return;
-            localStorage.setItem('changeout_state_v1', JSON.stringify(appState));
+            if (window.LayoutStore && typeof window.LayoutStore.saveGridState === 'function') {
+                window.LayoutStore.saveGridState(appState);
+            } else {
+                localStorage.setItem('changeout_state_v1', JSON.stringify(appState));
+            }
         }
 
         function sanitizeAppState(stateObj = appState) {
@@ -14982,8 +15796,16 @@
         }
 
         function loadAppState() {
+            window.captureDefaultAppState();
             try {
-                const saved = localStorage.getItem('changeout_state_v1');
+                const saved = (window.LayoutStore && typeof window.LayoutStore.loadGridState === 'function')
+                    ? window.LayoutStore.loadGridState()
+                    : localStorage.getItem('changeout_state_v1');
+                if (!saved && _DEFAULT_APP_STATE_SNAP) {
+                    const def = JSON.parse(_DEFAULT_APP_STATE_SNAP);
+                    Object.keys(appState).forEach(k => delete appState[k]);
+                    Object.assign(appState, def);
+                }
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     Object.keys(parsed).forEach(key => {
@@ -15065,12 +15887,19 @@
                         coastalScaleEl.textContent = scale.toFixed(2) + 'x';
                     }
 
+                    const chkHide = document.getElementById('chkHideFiltered');
+                    if (chkHide && appState.hideFiltered !== undefined) chkHide.checked = !!appState.hideFiltered;
                     updatePrefLayoutUI();
                     updateDensityUI();
                     selectColumnForInspector(appState.selectedColIndex || 0);
                 } else {
                     sanitizeAppState();
                     syncCoastalDiffToggleFromState();
+                    const chkHide = document.getElementById('chkHideFiltered');
+                    if (chkHide && appState.hideFiltered !== undefined) chkHide.checked = !!appState.hideFiltered;
+                    if (typeof updatePrefLayoutUI === 'function') updatePrefLayoutUI();
+                    if (typeof updateDensityUI === 'function') updateDensityUI();
+                    if (typeof selectColumnForInspector === 'function') selectColumnForInspector(0);
                 }
             } catch (e) {
                 console.error("Failed to load appState from localStorage:", e);
@@ -15155,22 +15984,27 @@
             // Init Lucide
             lucide.createIcons();
 
-            // Populating database mappings in Inspector Dropdown
-            const dbMappingSelect = document.getElementById("selectDbMapping");
-            dbMappingSelect.innerHTML = "";
-
-            // Option for custom label
-            const optUnmapped = document.createElement("option");
-            optUnmapped.value = "unmapped";
-            optUnmapped.textContent = "Unmapped / Custom Label";
-            dbMappingSelect.appendChild(optUnmapped);
-
-            Object.entries(FIELD_DEFINITIONS).forEach(([field, label]) => {
-                const opt = document.createElement("option");
-                opt.value = field;
-                opt.textContent = `${label} (${field})`;
-                dbMappingSelect.appendChild(opt);
-            });
+            window.populateInspectorMappingOptions = function () {
+                const dbMappingSelect = document.getElementById("selectDbMapping");
+                if (!dbMappingSelect) return;
+                const prev = dbMappingSelect.value;
+                dbMappingSelect.innerHTML = "";
+                const optUnmapped = document.createElement("option");
+                optUnmapped.value = "unmapped";
+                optUnmapped.textContent = "Unmapped / Custom Label";
+                dbMappingSelect.appendChild(optUnmapped);
+                const fields = typeof window.getAllowedGridFields === 'function'
+                    ? window.getAllowedGridFields()
+                    : Object.entries(FIELD_DEFINITIONS).map(([k, l]) => ({ key: k, label: l }));
+                fields.forEach(f => {
+                    const opt = document.createElement("option");
+                    opt.value = f.key;
+                    opt.textContent = f.label;
+                    dbMappingSelect.appendChild(opt);
+                });
+                if (prev) dbMappingSelect.value = prev;
+            };
+            window.populateInspectorMappingOptions();
 
             // Initialize UI panels
             setupDraggableModal();
@@ -15763,6 +16597,7 @@
 
         function setUiDensity(density) {
             appState.uiDensity = density;
+            saveAppState();
             updateDensityUI();
             renderGrid();
         }
@@ -15890,31 +16725,14 @@
             const pill = col.pills[dragContext.currentPillIndex];
             const sub = pill.subdivisions[dragContext.currentSubIndex];
 
-            const allFields = [
-                { key: "unmapped", name: "Custom / Unmapped" },
-                { key: "brand", name: "Brand" },
-                { key: "capacity", name: "Capacity" },
-                { key: "systemType", name: "System Type" },
-                { key: "seriesTier", name: "Series / Tier" },
-                { key: "mechanicalStage", name: "Mechanical Stage" },
-                { key: "applicationStyle", name: "Application / Style" },
-                { key: "seer2", name: "SEER2" },
-                { key: "eer2", name: "EER2" },
-                { key: "hspf2", name: "HSPF2" },
-                { key: "ahri", name: "AHRI" },
-                { key: "coolingBtu", name: "Cooling BTU" },
-                { key: "heatingBtu", name: "Heating BTU" },
-                { key: "price", name: "Price" },
-                { key: "taxCreditable", name: "Tax Creditable" },
-                { key: "site", name: "Site" },
-                { key: "page", name: "Page" },
-                { key: "width", name: "Width" },
-                { key: "height", name: "Height" },
-                { key: "sourceRow", name: "Source Row" }
-            ];
+            const dynFields = typeof window.getAllowedGridFields === 'function'
+                ? window.getAllowedGridFields().map(f => ({ key: f.key, name: f.label }))
+                : Object.entries(FIELD_DEFINITIONS).map(([k, l]) => ({ key: k, name: l }));
+            const allFields = [{ key: "unmapped", name: "Custom / Unmapped" }].concat(dynFields);
 
             allFields.forEach(f => {
                 const btn = document.createElement("button");
+                btn.dataset.fieldKey = f.key;
                 const isCurrent = sub.mapping === f.key;
                 btn.className = `w-full text-left px-3 py-1.5 rounded-lg border text-[11px] transition-all flex items-center justify-between cursor-pointer ${isCurrent
                     ? 'bg-blue-50 border-blue-300 text-blue-700 font-bold shadow-3xs'
@@ -15945,6 +16763,7 @@
                         document.getElementById("inputCustomLabel").value = sub.label;
                     }
 
+                    saveAppState();
                     updateInspectorPanelUI();
                     renderGrid();
                     updateSmartModalFields();
@@ -16338,6 +17157,7 @@
                 document.getElementById("valFlexWeight").textContent = floatVal.toFixed(1);
             }
 
+            saveAppState();
             renderGrid();
             updateSmartModalFields();
         }
@@ -16356,6 +17176,7 @@
                 document.getElementById("inspectorOffsetVal").textContent = `${intVal >= 0 ? '+' : ''}${intVal}px`;
             }
 
+            saveAppState();
             renderGrid();
             updateSmartModalFields();
         }
@@ -17239,8 +18060,15 @@
                             if (sub.dataValign === "top") valignClass = "justify-start";
                             else if (sub.dataValign === "bottom") valignClass = "justify-end";
 
-                            // Grab and format value from HVAC Mock database
-                            let rawValue = item[sub.mapping];
+                            // Grab and format value from catalog or dynamic extraFieldsById (Part 1b)
+                            const mappingAllowed = typeof window.isFieldKeyAllowedForUser === 'function'
+                                ? window.isFieldKeyAllowedForUser(sub.mapping)
+                                : true;
+                            let rawValue = !mappingAllowed
+                                ? ''
+                                : (typeof window.getSystemFieldValue === 'function'
+                                    ? window.getSystemFieldValue(item, sub.mapping)
+                                    : item[sub.mapping]);
                             let displayValue = (rawValue !== undefined && rawValue !== null && rawValue !== '') ? rawValue : null;
 
                             // TASK 2: Force capitalization for all string data
@@ -17258,8 +18086,10 @@
                                 displayValue = "1 STAGE";
                             }
 
-                            // TASK 3: The Ruthless Null Shredder (case-insensitive)
-                            if (!displayValue || String(displayValue).toLowerCase().includes("null") || String(displayValue).trim() === "") {
+                            // TASK 3: The Ruthless Null Shredder (case-insensitive); disallowed tier fields stay cleanly blank (1b)
+                            if (!mappingAllowed) {
+                                displayValue = "";
+                            } else if (!displayValue || String(displayValue).toLowerCase().includes("null") || String(displayValue).trim() === "") {
                                 displayValue = "N/A";
                             }
 
@@ -17350,11 +18180,12 @@
 
                                     // Prompts no. 33 Part C & no. 44: screen-only cost-free checker Issue badge (tapping opens pop-up for Pricing/Owner, short note for Tech; never enters proposal/PDF)
                                     let issueBadgeHtml = '';
-                                    if (sysIssue) {
+                                    if (sysIssue && (typeof window.hasPermission !== 'function' || window.hasPermission('badge_show'))) {
                                         const escIss = sysIssue.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                                         const pbIdRaw = String((item && item.sourceRow) || '').trim();
                                         const safePbId = /^[A-Za-z0-9_-]{1,24}$/.test(pbIdRaw) ? pbIdRaw : '';
-                                        issueBadgeHtml = `<div class="mt-0.5 flex items-center justify-center w-full px-1"><button type="button" class="issue-badge inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full border border-amber-500/60 bg-amber-950/75 hover:bg-amber-900/90 text-amber-300 font-bold leading-tight truncate max-w-full cursor-pointer transition-colors" style="font-size: 0.52em;" title="${escIss}" data-issue-pbid="${safePbId}" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openIssueBadgePopup === 'function') window.openIssueBadgePopup(this.dataset.issuePbid, ${absoluteIndex}, { source: 'grid' });">&#9888; ${escIss}</button></div>`;
+                                        const canTapBadge = typeof window.hasPermission !== 'function' || !window.HVAC_PERMISSIONS || window.HVAC_PERMISSIONS.badge_tap !== 'no';
+                                        issueBadgeHtml = `<div class="mt-0.5 flex items-center justify-center w-full px-1"><button type="button" class="issue-badge inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full border border-amber-500/60 bg-amber-950/75 ${canTapBadge ? 'hover:bg-amber-900/90 cursor-pointer' : 'cursor-default'} text-amber-300 font-bold leading-tight truncate max-w-full transition-colors" style="font-size: 0.52em;" title="${escIss}" data-issue-pbid="${safePbId}" onclick="event.preventDefault(); event.stopPropagation(); if (typeof window.openIssueBadgePopup === 'function') window.openIssueBadgePopup(this.dataset.issuePbid, ${absoluteIndex}, { source: 'grid' });">&#9888; ${escIss}</button></div>`;
                                     }
 
                                     formattedValue = `
@@ -17635,6 +18466,7 @@
 
         function toggleHideFiltered(checked) {
             appState.hideFiltered = checked;
+            saveAppState();
             renderGrid();
         }
 
@@ -18172,11 +19004,114 @@
             }, 3000);
         }
 
-        // ── PROFILE MANAGER ──────────────────────────────────────────────────────────────────────────────
-        // the one storage accounting (Layout Vault KB, total localStorage KB, browser origin estimate). The Layout Vault readout and any
-        // later component (for example a Global / Utility storage meter) read it from here.
+        // ── PROFILE MANAGER ("My layouts", Prompts no. 52 Part 1d / 1f) ──────────────────────────────────
+        const _LAYOUT_EXCLUDED_KEYS = [
+            'activeFilters', 'resultSort', 'resultLimit', 'savedSelectedSystems',
+            'scratchpads', 'projectDetails', 'page2State', 'smartScopeState',
+            'customerData', 'proposalData', 'jobData', 'quoteData', 'pricingData', 'prices'
+        ];
+
+        function _loadUserProfiles() {
+            if (window.LayoutStore && typeof window.LayoutStore.loadProfiles === 'function') {
+                return window.LayoutStore.loadProfiles();
+            }
+            try { return JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}') || {}; } catch (e) { return {}; }
+        }
+        function _saveUserProfiles(profiles) {
+            if (window.LayoutStore && typeof window.LayoutStore.saveProfiles === 'function') {
+                window.LayoutStore.saveProfiles(profiles);
+                return;
+            }
+            localStorage.setItem('changeout_profiles_v1', JSON.stringify(profiles || {}));
+        }
+        function _cleanGridStateForProfile(srcState) {
+            const st = JSON.parse(JSON.stringify(srcState || appState || {}));
+            if (typeof sanitizeAppState === 'function') sanitizeAppState(st);
+            _LAYOUT_EXCLUDED_KEYS.forEach(k => delete st[k]);
+            return st;
+        }
+        function _cleanIssueCardLayoutForProfile(arr) {
+            const def = Array.isArray(window.ISSUE_CARD_LAYOUT_DEFAULT)
+                ? window.ISSUE_CARD_LAYOUT_DEFAULT
+                : ['causes', 'system', 'sellingPrice', 'ahriRating', 'models', 'references'];
+            if (!Array.isArray(arr) || !arr.length) return def.slice();
+            return arr.map(k => String(k || '').trim()).filter(Boolean);
+        }
+        function _captureCurrentLayoutBundle() {
+            const curCard = Array.isArray(window.issueCardLayout) && window.issueCardLayout.length
+                ? window.issueCardLayout
+                : (window.LayoutStore && typeof window.LayoutStore.loadIssueCardLayout === 'function' ? window.LayoutStore.loadIssueCardLayout() : null);
+            return {
+                schemaVersion: 2,
+                layoutState: _cleanGridStateForProfile(appState),
+                issueCardLayout: _cleanIssueCardLayoutForProfile(curCard)
+            };
+        }
+        function _unpackProfileBundle(entry) {
+            if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
+            if (entry.layoutState && typeof entry.layoutState === 'object' && !Array.isArray(entry.layoutState)) {
+                return {
+                    layoutState: _cleanGridStateForProfile(entry.layoutState),
+                    issueCardLayout: Array.isArray(entry.issueCardLayout) && entry.issueCardLayout.length
+                        ? _cleanIssueCardLayoutForProfile(entry.issueCardLayout)
+                        : null
+                };
+            }
+            return {
+                layoutState: _cleanGridStateForProfile(entry),
+                issueCardLayout: null
+            };
+        }
+        function _formatEasternFileStamp() {
+            try {
+                const d = new Date();
+                const parts = {};
+                new Intl.DateTimeFormat('en-US', {
+                    timeZone: 'America/New_York',
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit',
+                    hour12: false
+                }).formatToParts(d).forEach(p => { if (p.type !== 'literal') parts[p.type] = p.value; });
+                const hh = parts.hour === '24' ? '00' : parts.hour;
+                return `${parts.year}-${parts.month}-${parts.day}_${hh}-${parts.minute}-${parts.second}`;
+            } catch (e) {
+                return new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+            }
+        }
+
+        window.updateMyLayoutsStatusUI = function () {
+            const getW = (k, fb) => typeof window.getAppWording === 'function' ? window.getAppWording(k, fb) : fb;
+            const hEl = document.getElementById('myLayoutsHeading');
+            if (hEl) hEl.textContent = getW('profiles_title', 'My layouts');
+            const helpWrap = document.getElementById('myLayoutsHelpLines');
+            if (helpWrap) {
+                helpWrap.querySelectorAll('[data-wording-key]').forEach(el => {
+                    const k = el.getAttribute('data-wording-key');
+                    if (k) el.textContent = getW(k, el.textContent);
+                });
+            }
+            const nameEl = document.getElementById('myLayoutsCurrentName');
+            const badgeEl = document.getElementById('myLayoutsChangedBadge');
+            const meta = (window.LayoutStore && typeof window.LayoutStore.getActiveProfileMeta === 'function')
+                ? window.LayoutStore.getActiveProfileMeta()
+                : { name: '', snapshot: '' };
+            const activeName = meta && meta.name ? String(meta.name) : '';
+            if (nameEl) nameEl.textContent = activeName || 'Unsaved layout';
+            if (badgeEl) {
+                badgeEl.textContent = getW('profiles_changed_badge', 'Changed since saved');
+                let changed = false;
+                if (activeName && meta.snapshot) {
+                    try {
+                        changed = JSON.stringify(_captureCurrentLayoutBundle()) !== meta.snapshot;
+                    } catch (e) { changed = false; }
+                }
+                badgeEl.classList.toggle('hidden', !changed);
+            }
+        };
+
+        // the one storage accounting (My layouts KB, total localStorage KB, browser origin estimate).
         window.getStorageStatusSync = function () {
-            const vaultBytes = (localStorage.getItem('changeout_profiles_v1') || '{}').length * 2;
+            const vaultBytes = JSON.stringify(_loadUserProfiles()).length * 2;
             let localBytes = 0;
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
@@ -18201,16 +19136,15 @@
         };
 
         function refreshLayoutVaultStorageInfo() {
-            let configStore = localStorage.getItem('changeout_profiles_v1') || '{}';
-            let profiles = JSON.parse(configStore);
-            let pCount = Object.keys(profiles).length;
+            const profiles = _loadUserProfiles();
+            const pCount = Object.keys(profiles).length;
             const countEl = document.getElementById('layoutVaultProfileCount');
-            if (countEl) countEl.innerText = pCount === 1 ? '1 Profile' : `${pCount} Profiles`;
+            if (countEl) countEl.innerText = pCount === 1 ? '1 Layout' : `${pCount} Layouts`;
 
             const usageEl = document.getElementById('layoutVaultStorageUsage');
             if (usageEl) {
                 const sSync = window.getStorageStatusSync();
-                usageEl.innerHTML = `Vault ${sSync.vaultKb} KB &middot; Local ${sSync.localKb} KB`;
+                usageEl.innerHTML = `Saved ${sSync.vaultKb} KB &middot; Local ${sSync.localKb} KB`;
 
                 if (navigator.storage && navigator.storage.estimate) {
                     window.getStorageStatus().then(st => {
@@ -18220,194 +19154,261 @@
                     });
                 }
             }
+            window.updateMyLayoutsStatusUI();
         }
 
         function saveLayoutProfile() {
-            const name = document.getElementById('profileNameInput').value.trim();
+            const nameInput = document.getElementById('profileNameInput');
+            const name = nameInput ? nameInput.value.trim() : '';
             if (!name) return;
-            let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
+            const profiles = _loadUserProfiles();
 
             if (profiles[name]) {
-                if (!confirm(`Profile "${name}" already exists.\nReplace the saved profile with the current layout?`)) {
+                if (!confirm(`Layout "${name}" already exists.\nReplace the saved layout with your current setup?`)) {
                     return;
                 }
             }
 
-            const stateToSave = JSON.parse(JSON.stringify(appState));
-            delete stateToSave.activeFilters;
-            delete stateToSave.resultSort;
-            delete stateToSave.resultLimit;
-            profiles[name] = stateToSave;
-            localStorage.setItem('changeout_profiles_v1', JSON.stringify(profiles));
+            const bundle = _captureCurrentLayoutBundle();
+            profiles[name] = bundle;
+            _saveUserProfiles(profiles);
+            if (window.LayoutStore && typeof window.LayoutStore.setActiveProfileMeta === 'function') {
+                window.LayoutStore.setActiveProfileMeta({ name: name, snapshot: JSON.stringify(bundle) });
+            }
             refreshProfileDropdown();
-            document.getElementById('profileSelectDropdown').value = name;
-            document.getElementById('profileNameInput').value = '';
+            const dd = document.getElementById('profileSelectDropdown');
+            if (dd) dd.value = name;
+            if (nameInput) nameInput.value = '';
             refreshLayoutVaultStorageInfo();
-            if (typeof showToast === 'function') showToast(`💾 Profile saved: ${name}`);
+            if (typeof showToast === 'function') showToast(`Saved layout: ${name}`);
         }
 
-        function loadLayoutProfile() {
-            const name = document.getElementById('profileSelectDropdown').value;
+        function loadLayoutProfile(explicitName) {
+            const dd = document.getElementById('profileSelectDropdown');
+            const name = explicitName || (dd ? dd.value : '');
             if (!name) return;
-            let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
-            if (profiles[name]) {
+            const profiles = _loadUserProfiles();
+            const bundle = _unpackProfileBundle(profiles[name]);
+            if (bundle) {
                 const preservedFilters = appState.activeFilters || {};
                 const preservedSort = appState.resultSort || null;
                 const preservedLimit = appState.resultLimit || null;
 
-                appState = profiles[name];
-
+                appState = bundle.layoutState;
                 appState.activeFilters = preservedFilters;
                 appState.resultSort = preservedSort;
                 appState.resultLimit = preservedLimit;
 
-                sanitizeAppState();
-                saveAppState();
-                renderGrid();
-                updatePrefLayoutUI();
-                updateDensityUI();
-                if (typeof showToast === 'function') showToast(`📂 Loaded profile: ${name}`);
+                if (typeof sanitizeAppState === 'function') sanitizeAppState();
+                if (bundle.issueCardLayout && window.LayoutStore && typeof window.LayoutStore.saveIssueCardLayout === 'function') {
+                    window.LayoutStore.saveIssueCardLayout(bundle.issueCardLayout);
+                }
+                const snap = JSON.stringify(_captureCurrentLayoutBundle());
+                if (window.LayoutStore && typeof window.LayoutStore.setActiveProfileMeta === 'function') {
+                    window.LayoutStore.setActiveProfileMeta({ name: name, snapshot: snap });
+                }
+                if (typeof saveAppState === 'function') saveAppState();
+                if (typeof renderGrid === 'function') renderGrid();
+                if (typeof updatePrefLayoutUI === 'function') updatePrefLayoutUI();
+                if (typeof updateDensityUI === 'function') updateDensityUI();
+                if (dd) dd.value = name;
+                window.updateMyLayoutsStatusUI();
+                if (typeof showToast === 'function') showToast(`Loaded layout: ${name}`);
             }
         }
 
         function updateLayoutProfile() {
-            const name = document.getElementById('profileSelectDropdown').value;
+            const dd = document.getElementById('profileSelectDropdown');
+            const meta = (window.LayoutStore && typeof window.LayoutStore.getActiveProfileMeta === 'function')
+                ? window.LayoutStore.getActiveProfileMeta()
+                : { name: '' };
+            const name = (dd && dd.value) || (meta && meta.name) || '';
             if (!name) {
-                if (typeof showToast === 'function') showToast('⚠️ Select a profile to update.');
+                if (typeof showToast === 'function') showToast('Select a saved layout first, or type a name and click Save as.');
                 return;
             }
-            if (!confirm(`Update profile "${name}" with the current layout?`)) return;
+            if (!confirm(`Update layout "${name}" with your current setup?`)) return;
 
-            let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
-            const stateToSave = JSON.parse(JSON.stringify(appState));
-            delete stateToSave.activeFilters;
-            delete stateToSave.resultSort;
-            delete stateToSave.resultLimit;
-            profiles[name] = stateToSave;
-            localStorage.setItem('changeout_profiles_v1', JSON.stringify(profiles));
+            const profiles = _loadUserProfiles();
+            const bundle = _captureCurrentLayoutBundle();
+            profiles[name] = bundle;
+            _saveUserProfiles(profiles);
+            if (window.LayoutStore && typeof window.LayoutStore.setActiveProfileMeta === 'function') {
+                window.LayoutStore.setActiveProfileMeta({ name: name, snapshot: JSON.stringify(bundle) });
+            }
 
             refreshProfileDropdown();
-            document.getElementById('profileSelectDropdown').value = name;
+            if (dd) dd.value = name;
             refreshLayoutVaultStorageInfo();
-            if (typeof showToast === 'function') showToast(`🔄 Updated profile: ${name}`);
+            if (typeof showToast === 'function') showToast(`Saved updates to: ${name}`);
         }
 
         function renameLayoutProfile() {
-            const oldName = document.getElementById('profileSelectDropdown').value;
+            const dd = document.getElementById('profileSelectDropdown');
+            const oldName = dd ? dd.value : '';
             if (!oldName) {
-                if (typeof showToast === 'function') showToast('⚠️ Select a profile to rename.');
+                if (typeof showToast === 'function') showToast('Select a layout to rename.');
                 return;
             }
 
-            let newName = prompt("Rename profile:", oldName);
+            let newName = prompt("Rename layout:", oldName);
             if (newName === null) return;
             newName = newName.trim();
             if (!newName || newName === oldName) return;
 
-            let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
+            const profiles = _loadUserProfiles();
 
             if (profiles[newName]) {
-                if (!confirm(`Profile "${newName}" already exists.\nReplace it with the renamed profile?`)) {
+                if (!confirm(`Layout "${newName}" already exists.\nReplace it with the renamed layout?`)) {
                     return;
                 }
             }
 
             profiles[newName] = profiles[oldName];
             delete profiles[oldName];
-            localStorage.setItem('changeout_profiles_v1', JSON.stringify(profiles));
+            _saveUserProfiles(profiles);
+
+            if (window.LayoutStore && typeof window.LayoutStore.getActiveProfileMeta === 'function') {
+                const meta = window.LayoutStore.getActiveProfileMeta();
+                if (meta && meta.name === oldName) {
+                    window.LayoutStore.setActiveProfileMeta({ name: newName, snapshot: meta.snapshot || '' });
+                }
+            }
 
             refreshProfileDropdown();
-            document.getElementById('profileSelectDropdown').value = newName;
+            if (dd) dd.value = newName;
             refreshLayoutVaultStorageInfo();
-            if (typeof showToast === 'function') showToast(`✏️ Renamed to ${newName}`);
+            if (typeof showToast === 'function') showToast(`Renamed layout to ${newName}`);
         }
 
         function deleteLayoutProfile() {
-            const name = document.getElementById('profileSelectDropdown').value;
+            const dd = document.getElementById('profileSelectDropdown');
+            const name = dd ? dd.value : '';
             if (!name) {
-                if (typeof showToast === 'function') showToast('⚠️ Select a profile to delete.');
+                if (typeof showToast === 'function') showToast('Select a layout to delete.');
                 return;
             }
-            if (!confirm(`Delete profile "${name}"?\nThe current display will remain unchanged.`)) return;
+            if (!confirm(`Delete layout "${name}"?\nYour current screen will remain unchanged.`)) return;
 
-            let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
+            const profiles = _loadUserProfiles();
             delete profiles[name];
-            localStorage.setItem('changeout_profiles_v1', JSON.stringify(profiles));
+            _saveUserProfiles(profiles);
+
+            if (window.LayoutStore && typeof window.LayoutStore.getActiveProfileMeta === 'function') {
+                const meta = window.LayoutStore.getActiveProfileMeta();
+                if (meta && meta.name === name) {
+                    window.LayoutStore.setActiveProfileMeta({ name: '', snapshot: '' });
+                }
+            }
 
             refreshProfileDropdown();
-            document.getElementById('profileSelectDropdown').value = '';
+            if (dd) dd.value = '';
             refreshLayoutVaultStorageInfo();
-            if (typeof showToast === 'function') showToast(`🗑️ Deleted profile: ${name}`);
+            if (typeof showToast === 'function') showToast(`Deleted layout: ${name}`);
         }
 
         function refreshProfileDropdown() {
             const dropdown = document.getElementById('profileSelectDropdown');
             if (!dropdown) return;
-            let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
-            dropdown.innerHTML = '<option value="">Select Profile...</option>';
+            const prevVal = dropdown.value;
+            const profiles = _loadUserProfiles();
+            const escOpt = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            dropdown.innerHTML = '<option value="">Select Layout...</option>';
             Object.keys(profiles).forEach(key => {
-                dropdown.innerHTML += `<option value="${key}">${key}</option>`;
+                dropdown.innerHTML += `<option value="${escOpt(key)}">${escOpt(key)}</option>`;
             });
+            if (prevVal && profiles[prevVal]) dropdown.value = prevVal;
         }
         window.addEventListener('load', () => { refreshProfileDropdown(); refreshLayoutVaultStorageInfo(); });
 
         window.exportLayoutProfile = function () {
-            const name = document.getElementById('profileSelectDropdown').value;
+            const dd = document.getElementById('profileSelectDropdown');
+            const meta = (window.LayoutStore && typeof window.LayoutStore.getActiveProfileMeta === 'function')
+                ? window.LayoutStore.getActiveProfileMeta()
+                : { name: '' };
+            const name = (dd && dd.value) || (meta && meta.name) || '';
             if (!name) {
-                if (typeof showToast === 'function') showToast('⚠️ Select a profile to export.');
+                if (typeof showToast === 'function') showToast('Select a saved layout to export.');
                 return;
             }
-            let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
-            if (!profiles[name]) return;
+            const profiles = _loadUserProfiles();
+            const bundle = _unpackProfileBundle(profiles[name]);
+            if (!bundle) return;
 
-            const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-            const safeName = name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            const stamp = _formatEasternFileStamp();
+            const safeName = name.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'custom';
 
             const payload = {
                 format: 'platts-layout-profile',
-                schemaVersion: 1,
-                appVersion: 'v10.19.00',
+                schemaVersion: 2,
+                appVersion: 'v10.20.00',
                 profileName: name,
                 exportedAt: new Date().toISOString(),
-                layoutState: profiles[name]
+                layoutState: bundle.layoutState,
+                issueCardLayout: bundle.issueCardLayout || _cleanIssueCardLayoutForProfile(window.issueCardLayout)
             };
 
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", `platts_layout_${safeName}_v10.19.00_${stamp}.json`);
+            dl.setAttribute("download", `${stamp}_layout_${safeName}_v10.20.00.json`);
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
-            if (typeof showToast === 'function') showToast(`📥 Exported profile: ${name}`);
+            if (typeof showToast === 'function') showToast(`Exported layout: ${name}`);
         };
 
         window.exportLayoutVault = function () {
-            let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
+            const profiles = _loadUserProfiles();
             const pCount = Object.keys(profiles).length;
             if (pCount === 0) {
-                if (typeof showToast === 'function') showToast('⚠️ No saved profiles to export.');
+                if (typeof showToast === 'function') showToast('No saved layouts to back up.');
                 return;
             }
 
-            const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const stamp = _formatEasternFileStamp();
+            const cleanProfiles = {};
+            Object.keys(profiles).forEach(k => {
+                const b = _unpackProfileBundle(profiles[k]);
+                if (b) cleanProfiles[k] = { schemaVersion: 2, layoutState: b.layoutState, issueCardLayout: b.issueCardLayout || _cleanIssueCardLayoutForProfile(null) };
+            });
             const payload = {
                 format: 'platts-layout-vault',
-                schemaVersion: 1,
-                appVersion: 'v10.19.00',
+                schemaVersion: 2,
+                appVersion: 'v10.20.00',
                 exportedAt: new Date().toISOString(),
                 profileCount: pCount,
-                profiles: profiles
+                profiles: cleanProfiles
             };
 
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", `platts_layout_vault_v10.19.00_${stamp}.json`);
+            dl.setAttribute("download", `${stamp}_layouts_backup_v10.20.00.json`);
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
-            if (typeof showToast === 'function') showToast(`📦 Exported Vault Backup (${pCount} profiles)`);
+            if (typeof showToast === 'function') showToast(`Backed up ${pCount} layout${pCount === 1 ? '' : 's'}`);
+        };
+
+        window._pendingImportedLayoutName = '';
+        window.confirmUseImportedLayout = function (useNow) {
+            const promptEl = document.getElementById('myLayoutsImportPrompt');
+            if (promptEl) promptEl.classList.add('hidden');
+            const targetName = window._pendingImportedLayoutName || '';
+            window._pendingImportedLayoutName = '';
+            if (useNow && targetName) {
+                loadLayoutProfile(targetName);
+            }
+        };
+
+        window._showPostImportUseNowPrompt = function (profileName) {
+            window._pendingImportedLayoutName = profileName || '';
+            const promptEl = document.getElementById('myLayoutsImportPrompt');
+            const txtEl = document.getElementById('myLayoutsImportPromptText');
+            const getW = (k, fb) => typeof window.getAppWording === 'function' ? window.getAppWording(k, fb) : fb;
+            if (txtEl) txtEl.textContent = `${getW('profiles_use_now_prompt', 'Use this layout now?')} (${profileName})`;
+            if (promptEl) promptEl.classList.remove('hidden');
         };
 
         window.importLayoutProfile = function (event) {
@@ -18418,59 +19419,63 @@
             reader.onload = function (e) {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    let profiles = JSON.parse(localStorage.getItem('changeout_profiles_v1') || '{}');
+                    const profiles = _loadUserProfiles();
 
                     if (parsed.format === 'platts-layout-profile') {
-                        if (parsed.schemaVersion !== 1 || !parsed.layoutState || typeof parsed.layoutState !== 'object' || Array.isArray(parsed.layoutState)) {
-                            if (typeof showToast === 'function') showToast('❌ Invalid layout profile format.');
+                        const sv = parsed.schemaVersion;
+                        if ((sv !== 1 && sv !== 2) || !parsed.layoutState || typeof parsed.layoutState !== 'object' || Array.isArray(parsed.layoutState)) {
+                            if (typeof showToast === 'function') showToast('Invalid layout file format.');
                             return;
                         }
 
-                        const pName = parsed.profileName || 'Imported Profile';
+                        const pName = String(parsed.profileName || 'Imported Layout').trim() || 'Imported Layout';
                         if (profiles[pName]) {
-                            if (!confirm(`Profile "${pName}" already exists. Replace it?`)) {
+                            if (!confirm(`Layout "${pName}" already exists. Replace it?`)) {
                                 event.target.value = '';
                                 return;
                             }
                         }
 
-                        let clonedState = JSON.parse(JSON.stringify(parsed.layoutState));
-                        sanitizeAppState(clonedState);
-                        const excl = ['activeFilters', 'resultSort', 'resultLimit', 'savedSelectedSystems', 'scratchpads', 'projectDetails', 'page2State', 'smartScopeState', 'customerData', 'proposalData'];
-                        excl.forEach(k => delete clonedState[k]);
+                        const clonedState = _cleanGridStateForProfile(parsed.layoutState);
+                        const cardLayout = Array.isArray(parsed.issueCardLayout) && parsed.issueCardLayout.length
+                            ? _cleanIssueCardLayoutForProfile(parsed.issueCardLayout)
+                            : _cleanIssueCardLayoutForProfile(null);
 
-                        profiles[pName] = clonedState;
-                        localStorage.setItem('changeout_profiles_v1', JSON.stringify(profiles));
+                        profiles[pName] = { schemaVersion: 2, layoutState: clonedState, issueCardLayout: cardLayout };
+                        _saveUserProfiles(profiles);
 
                         refreshProfileDropdown();
-                        document.getElementById('profileSelectDropdown').value = pName;
+                        const dd = document.getElementById('profileSelectDropdown');
+                        if (dd) dd.value = pName;
                         refreshLayoutVaultStorageInfo();
-                        if (typeof showToast === 'function') showToast(`📥 Imported profile: ${pName}`);
+                        window._showPostImportUseNowPrompt(pName);
+                        if (typeof showToast === 'function') showToast(`Imported layout: ${pName}`);
 
                     } else if (parsed.format === 'platts-layout-vault') {
-                        if (parsed.schemaVersion !== 1 || !parsed.profiles || typeof parsed.profiles !== 'object' || Array.isArray(parsed.profiles)) {
-                            if (typeof showToast === 'function') showToast('❌ Invalid vault backup format.');
+                        const sv = parsed.schemaVersion;
+                        if ((sv !== 1 && sv !== 2) || !parsed.profiles || typeof parsed.profiles !== 'object' || Array.isArray(parsed.profiles)) {
+                            if (typeof showToast === 'function') showToast('Invalid layout backup format.');
                             return;
                         }
 
                         const impKeys = Object.keys(parsed.profiles);
-
                         for (let ik of impKeys) {
                             if (!parsed.profiles[ik] || typeof parsed.profiles[ik] !== 'object' || Array.isArray(parsed.profiles[ik])) {
-                                if (typeof showToast === 'function') showToast('❌ Invalid vault backup: one or more profiles are malformed.');
+                                if (typeof showToast === 'function') showToast('Invalid backup: one or more layouts are malformed.');
                                 event.target.value = '';
                                 return;
                             }
                         }
 
                         const sanitizedImports = {};
-                        const excl = ['activeFilters', 'resultSort', 'resultLimit', 'savedSelectedSystems', 'scratchpads', 'projectDetails', 'page2State', 'smartScopeState', 'customerData', 'proposalData'];
-
                         for (let pName of impKeys) {
-                            let clonedState = JSON.parse(JSON.stringify(parsed.profiles[pName]));
-                            sanitizeAppState(clonedState);
-                            excl.forEach(k => delete clonedState[k]);
-                            sanitizedImports[pName] = clonedState;
+                            const b = _unpackProfileBundle(parsed.profiles[pName]);
+                            if (!b) continue;
+                            sanitizedImports[pName] = {
+                                schemaVersion: 2,
+                                layoutState: b.layoutState,
+                                issueCardLayout: b.issueCardLayout || _cleanIssueCardLayoutForProfile(null)
+                            };
                         }
 
                         const existKeys = Object.keys(profiles);
@@ -18480,27 +19485,31 @@
                         }
 
                         if (ext > 0) {
-                            if (!confirm(`${ext} imported profile name(s) already exist.\nReplace those saved profiles and import the remaining profiles?`)) {
+                            if (!confirm(`${ext} imported layout name(s) already exist.\nReplace those saved layouts and import the remaining layouts?`)) {
                                 event.target.value = '';
                                 return;
                             }
                         }
 
-                        for (let pName of impKeys) {
+                        const importedNames = Object.keys(sanitizedImports);
+                        for (let pName of importedNames) {
                             profiles[pName] = sanitizedImports[pName];
                         }
 
-                        localStorage.setItem('changeout_profiles_v1', JSON.stringify(profiles));
+                        _saveUserProfiles(profiles);
                         refreshProfileDropdown();
-                        document.getElementById('profileSelectDropdown').value = '';
+                        const dd = document.getElementById('profileSelectDropdown');
+                        if (dd && importedNames.length > 0) dd.value = importedNames[0];
                         refreshLayoutVaultStorageInfo();
-                        const importedCount = Object.keys(sanitizedImports).length;
-                        if (typeof showToast === 'function') showToast(`📦 Imported ${importedCount} profiles from Vault`);
+                        if (importedNames.length > 0) {
+                            window._showPostImportUseNowPrompt(importedNames[0]);
+                        }
+                        if (typeof showToast === 'function') showToast(`Imported ${importedNames.length} layout${importedNames.length === 1 ? '' : 's'} from backup`);
                     } else {
-                        if (typeof showToast === 'function') showToast('❌ Unsupported format.');
+                        if (typeof showToast === 'function') showToast('Unsupported layout file format.');
                     }
                 } catch (err) {
-                    if (typeof showToast === 'function') showToast('❌ Failed to parse JSON.');
+                    if (typeof showToast === 'function') showToast('Failed to read layout JSON file.');
                 }
                 event.target.value = '';
             };
@@ -20293,6 +21302,10 @@
             if (!sp) return;
 
             if (mode === 'custom') {
+                if (typeof window.hasPermission === 'function' && !window.hasPermission('use_custom_price')) {
+                    if (typeof showToast === 'function') showToast('Custom price is turned off for your account.');
+                    return;
+                }
                 const inputEl = document.getElementById(`receipt-base-price-input-${index}`);
                 if (inputEl) {
                     const val = Number(inputEl.value.replace(/[^0-9.-]+/g, ''));
@@ -20304,6 +21317,10 @@
                 }
             }
             if (mode === 'rule') {
+                if (typeof window.hasPermission === 'function' && !window.hasPermission('use_rule_price')) {
+                    if (typeof showToast === 'function') showToast('Rule price is turned off for your account.');
+                    return;
+                }
                 const it = HVAC_DATABASE[rowIndex];
                 const d = it && typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(it) : null;
                 if (d && Number(d.priceRule) > 0) {
@@ -20503,7 +21520,9 @@
             </div>`;
             }
 
-            if (resolution.rulePrice !== undefined && resolution.rulePrice !== null) {
+            const canUseRulePrice = typeof window.hasPermission !== 'function' || window.hasPermission('use_rule_price');
+            const canUseCustomPrice = typeof window.hasPermission !== 'function' || window.hasPermission('use_custom_price');
+            if (canUseRulePrice && resolution.rulePrice !== undefined && resolution.rulePrice !== null) {
                 const rDelta = resolution.rulePrice - resolution.databasePrice;
                 const rSign = rDelta > 0 ? '+' : (rDelta < 0 ? '-' : '');
                 const rLbl = resolution.ruleIssueId ? ` (${esc(resolution.ruleIssueId)})` : '';
@@ -20514,14 +21533,17 @@
             </div>`;
             }
 
-            rawBaseHtml += `
-            <div class="flex justify-between items-center bg-slate-900/50 p-1.5 rounded border border-slate-700/50">
+            if (canUseCustomPrice) {
+                rawBaseHtml += `
+            <div class="flex justify-between items-center bg-slate-900/50 p-1.5 rounded border border-slate-700/50" data-custom-price-row="1">
                 <div class="flex flex-col text-xs font-mono text-slate-400 leading-tight">
                     <span class="mb-1 text-[11px]">Custom Price</span>
                     <input type="number" id="receipt-base-price-input-${index}" placeholder="$" value="${esc(sp.manualRawBasePriceOverride || '')}" class="bg-slate-950 border border-slate-600 focus:border-blue-500 text-white px-2 py-0.5 rounded w-24 text-[13px] font-bold outline-none" inputmode="numeric">
                 </div>
                 <button onclick="window.applyPriceResolutionMode(${index}, 'custom')" class="${sp.priceResolutionMode === 'custom' || (!sp.priceResolutionMode && resolution.source === 'custom') ? 'bg-emerald-600 text-white font-bold shadow-sm border border-emerald-500/50' : 'bg-slate-700 text-slate-400 border border-slate-600 hover:bg-slate-600 hover:text-slate-200'} px-3 py-1.5 rounded transition font-bold tracking-wider text-[10px] w-28 text-center shrink-0">USE CUSTOM</button>
-            </div>
+            </div>`;
+            }
+            rawBaseHtml += `
         </div>`;
 
             const localAuditState = typeof getCurrentAuditStateForItem === 'function' ? getCurrentAuditStateForItem(item) : { changes: [] };
@@ -21632,12 +22654,21 @@
         };
 
         function processAuditFlags() {
-            const alertFlags = window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
-            const issueCount = (typeof window.getApprovedIssueCount === 'function') ? window.getApprovedIssueCount() : 0;
+            const allowPriceChanges = typeof window.hasPermission !== 'function' || window.hasPermission('bell_price_changes');
+            const allowIssues = typeof window.hasPermission !== 'function' || window.hasPermission('bell_issues');
+            const alertFlags = allowPriceChanges && window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
+            const issueCount = allowIssues && (typeof window.getApprovedIssueCount === 'function') ? window.getApprovedIssueCount() : 0;
             const totalFlags = alertFlags + issueCount;
             const badge = document.getElementById('audit-badge');
             const bellBtn = document.getElementById('audit-bell-btn');
 
+            if (bellBtn) {
+                bellBtn.classList.toggle('hidden', !allowPriceChanges && !allowIssues);
+                const parts = [];
+                if (alertFlags > 0) parts.push(`${alertFlags} pending approval`);
+                if (issueCount > 0) parts.push(`${issueCount} pricing issue${issueCount === 1 ? '' : 's'}`);
+                bellBtn.title = parts.length ? `Audit Flags (${parts.join(' · ')})` : 'Audit Flags';
+            }
             if (badge) {
                 if (totalFlags > 0) {
                     badge.innerText = totalFlags;
@@ -21645,12 +22676,6 @@
                 } else {
                     badge.classList.add('hidden');
                 }
-            }
-            if (bellBtn) {
-                const parts = [];
-                if (alertFlags > 0) parts.push(`${alertFlags} pending approval`);
-                if (issueCount > 0) parts.push(`${issueCount} pricing issue${issueCount === 1 ? '' : 's'}`);
-                bellBtn.title = parts.length ? `Audit Flags (${parts.join(' · ')})` : 'Audit Flags';
             }
         }
 
@@ -21881,25 +22906,53 @@
             const hdrTitle = document.querySelector('#audit-modal-header h3');
             if (hdrTitle) hdrTitle.textContent = getW('bell_title', 'Pricing Alerts & Issues');
 
-            const perms = window.HVAC_PERMISSIONS;
-            const showIssuesInBell = !perms || perms.bell_issues === 'yes';
-            const newSystems = window.HVAC_ALERTS && window.HVAC_ALERTS.systems ? window.HVAC_ALERTS.systems : [];
-            const alertMessages = window.HVAC_ALERTS && window.HVAC_ALERTS.alerts ? window.HVAC_ALERTS.alerts : [];
-            const structuredEvents = window.HVAC_ALERTS && window.HVAC_ALERTS.events ? window.HVAC_ALERTS.events : [];
-            const totalAlerts = window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
+            const showPriceChangesInBell = typeof window.hasPermission !== 'function' || window.hasPermission('bell_price_changes');
+            const showIssuesInBell = typeof window.hasPermission !== 'function' || window.hasPermission('bell_issues');
+            const newSystems = showPriceChangesInBell && window.HVAC_ALERTS && window.HVAC_ALERTS.systems ? window.HVAC_ALERTS.systems : [];
+            const alertMessages = showPriceChangesInBell && window.HVAC_ALERTS && window.HVAC_ALERTS.alerts ? window.HVAC_ALERTS.alerts : [];
+            const structuredEvents = showPriceChangesInBell && window.HVAC_ALERTS && window.HVAC_ALERTS.events ? window.HVAC_ALERTS.events : [];
+            const totalAlerts = showPriceChangesInBell && window.HVAC_ALERTS ? (window.HVAC_ALERTS.totalAlerts || 0) : 0;
 
-            // Prompts no. 33 Part C, no. 44, no. 51 (Part 4 & Part 5): Group open pricing issues with 3-line mobile-safe rows & bell nav order
+            // Prompts no. 33 Part C, no. 44, no. 51, no. 52 (Part 4g): Group open pricing issues under EACH cause's group while counting each system ONCE
             const issueItemsByLabel = {};
             let issueCount = 0;
             window.LAST_BELL_ISSUES_NAV_LIST = [];
             if (showIssuesInBell && typeof HVAC_DATABASE !== 'undefined' && Array.isArray(HVAC_DATABASE) && typeof window.getSystemIssue === 'function') {
                 HVAC_DATABASE.forEach((it, absIdx) => {
                     const iss = window.getSystemIssue(it);
-                    if (iss) {
-                        issueCount++;
-                        if (!issueItemsByLabel[iss]) issueItemsByLabel[iss] = [];
-                        issueItemsByLabel[iss].push({ item: it, absIdx: absIdx });
+                    if (!iss) return;
+                    issueCount++; // Count each unique system ONCE
+                    const pbId = String(it.sourceRow || '').trim();
+                    const detList = typeof window.getSystemIssueDetailsList === 'function' ? window.getSystemIssueDetailsList(pbId) : [];
+                    const det = detList[0] || (typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(pbId) : null);
+
+                    // Collect every distinct cause group label for this system (4g)
+                    const groupLabels = [];
+                    const addGroupLabel = g => {
+                        const s = String(g || '').trim();
+                        if (s && !groupLabels.includes(s)) groupLabels.push(s);
+                    };
+                    if (det && Array.isArray(det.causes) && det.causes.length > 0) {
+                        det.causes.forEach(c => addGroupLabel(c && (c.groupBadge || c.badge || iss)));
                     }
+                    detList.forEach(d => {
+                        if (d && Array.isArray(d.causes) && d.causes.length > 0) {
+                            d.causes.forEach(c => addGroupLabel(c && (c.groupBadge || c.badge || d.badge || iss)));
+                        } else if (d && d.badge) {
+                            addGroupLabel(d.badge);
+                        }
+                    });
+                    if (groupLabels.length === 0) addGroupLabel(iss);
+
+                    const causeCount = Math.max(
+                        groupLabels.length,
+                        det && Array.isArray(det.causes) ? det.causes.length : 0,
+                        detList.length
+                    );
+                    groupLabels.forEach(gLbl => {
+                        if (!issueItemsByLabel[gLbl]) issueItemsByLabel[gLbl] = [];
+                        issueItemsByLabel[gLbl].push({ item: it, absIdx: absIdx, causeCount: causeCount, groupCount: groupLabels.length });
+                    });
                 });
             }
 
@@ -21909,6 +22962,7 @@
                 const escIss = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 const fmtUsd = v => '$' + Math.round(Number(v) || 0).toLocaleString('en-US');
                 const sortedLabels = Object.keys(issueItemsByLabel).sort((a, b) => issueItemsByLabel[b].length - issueItemsByLabel[a].length);
+                const seenNavSystemKeys = new Set();
                 const breakdownHtml = sortedLabels.map((lbl, gIdx) => {
                     const list = issueItemsByLabel[lbl];
                     const isOpen = restoreGroups ? restoreGroups.includes(lbl) : (gIdx === 0);
@@ -21919,10 +22973,10 @@
                         const detList = typeof window.getSystemIssueDetailsList === 'function' ? window.getSystemIssueDetailsList(pbId) : [];
                         const det = detList[0] || (typeof window.getSystemIssueDetail === 'function' ? window.getSystemIssueDetail(pbId) : null);
 
-                        // Append to bell nav list in exact rendered order (flattening multi-issue systems)
-                        if (detList.length > 1) {
-                            detList.forEach((d, si) => window.LAST_BELL_ISSUES_NAV_LIST.push({ pbId, absIdx: entry.absIdx, issueId: d.issueId || '', subIdx: si }));
-                        } else {
+                        // Count each unique system ONCE in 'Issue X of Y' bell nav order (4g)
+                        const navKey = pbId || ('idx:' + entry.absIdx);
+                        if (!seenNavSystemKeys.has(navKey)) {
+                            seenNavSystemKeys.add(navKey);
                             window.LAST_BELL_ISSUES_NAV_LIST.push({ pbId, absIdx: entry.absIdx, issueId: (det && det.issueId) || '', subIdx: 0 });
                         }
 
@@ -21934,12 +22988,13 @@
                         if (ahriVal) line1Parts.push(`<span class="text-sky-300/90 font-mono">AHRI ${escIss(ahriVal)}</span>`);
                         const line1Html = `<div class="text-[11px] font-semibold text-slate-100 leading-snug whitespace-normal break-words">${line1Parts.join(' <span class="text-slate-500">&middot;</span> ')}</div>`;
 
-                        // Line 2: issue ID + selling price now -> by the rule (with delta)
+                        // Line 2: issue ID + '+N more' if multi-cause/multi-issue + selling price now -> by the rule (with delta)
                         let line2Html = '';
                         if (det) {
                             const l2 = [];
                             if (det.issueId) l2.push(`<span class="text-amber-300 font-bold">${escIss(det.issueId)}</span>`);
-                            if (detList.length > 1) l2.push(`<span class="px-1 py-0.2 rounded bg-amber-500/20 text-amber-200 text-[9px] font-bold">+${detList.length - 1} more</span>`);
+                            const extraCount = Math.max(entry.causeCount || 1, detList.length) - 1;
+                            if (extraCount > 0) l2.push(`<span class="px-1 py-0.2 rounded bg-amber-500/20 text-amber-200 text-[9px] font-bold" data-multi-cause-pill="1">+${extraCount} more</span>`);
                             if (det.priceRule && Number(det.priceRule) > 0) {
                                 const pNow = Number(det.priceNow) || Math.ceil(Number(String(it.price || '0').replace(/[^0-9.-]+/g, '')));
                                 const pRule = Math.ceil(Number(det.priceRule));
@@ -21956,13 +23011,24 @@
                             if (l2.length) line2Html = `<div class="text-[10px] font-mono text-slate-300 mt-0.5 leading-snug whitespace-normal break-words">${l2.join(' &middot; ')}</div>`;
                         }
 
-                        // Line 3: plain-English what is different (wraps cleanly, never cut off)
-                        const whatDiffLine = det ? (det.whatDifferent || det.whatWrong || '') : '';
+                        // Line 3: plain-English what is different (if multi-cause, highlight this group's cause + share)
+                        let whatDiffLine = det ? (det.whatDifferent || det.whatWrong || '') : '';
+                        if (det && Array.isArray(det.causes) && det.causes.length > 0) {
+                            const matchedCauses = det.causes.filter(c => c && (c.groupBadge || c.badge || '') === lbl);
+                            if (matchedCauses.length > 0) {
+                                whatDiffLine = matchedCauses.map(c => {
+                                    const sh = (c.share !== null && c.share !== undefined && !isNaN(Number(c.share)))
+                                        ? ` (${Number(c.share) >= 0 ? '+' : '-'}$${Math.abs(Math.round(Number(c.share))).toLocaleString('en-US')})`
+                                        : '';
+                                    return (c.label || c.text || '') + sh;
+                                }).filter(Boolean).join('; ');
+                            }
+                        }
                         const line3Html = whatDiffLine
                             ? `<div class="text-[11px] text-amber-100/90 mt-0.5 leading-snug whitespace-normal break-words">${escIss(whatDiffLine)}</div>`
                             : '';
 
-                        return `<div class="audit-issue-sys-row w-full text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/70 transition-colors cursor-pointer flex items-start justify-between gap-2" role="button" tabindex="0" data-pb-id="${safeId}" onclick="window.openIssueFromBell(this.dataset.pbId, ${entry.absIdx}, 0)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.openIssueFromBell(this.dataset.pbId, ${entry.absIdx}, 0);}">
+                        return `<div class="audit-issue-sys-row w-full text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/70 transition-colors cursor-pointer flex items-start justify-between gap-2" role="button" tabindex="0" data-pb-id="${safeId}" data-group-label="${escIss(lbl)}" onclick="window.openIssueFromBell(this.dataset.pbId, ${entry.absIdx}, 0)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.openIssueFromBell(this.dataset.pbId, ${entry.absIdx}, 0);}">
                             <div class="min-w-0 flex-1">
                                 ${line1Html}
                                 ${line2Html}
@@ -24730,7 +25796,7 @@
                 return false;
             };
 
-            // Full 24-window inventory (Prompts no. 51 Part 2)
+            // Full 27-window inventory (Prompts no. 51 Part 2 + no. 52 Parts 3, 4a, 4b)
             window.APP_WINDOW_SPECS = [
                 { id: 'settingsDrawer', headerId: 'page1-settings-header', isPanel: true, defaultWidth: 400, closeFn: () => typeof closeSettingsDrawer === 'function' && closeSettingsDrawer() },
                 { id: 'audit-modal-panel', headerId: 'audit-modal-header', isPanel: true, defaultWidth: 680, closeFn: () => typeof closeAuditModal === 'function' && closeAuditModal() },
@@ -24755,7 +25821,10 @@
                 { id: 'ia-scope-panel', headerId: 'ia-scope-header', winId: 'ia-scope-modal', isPanel: true, title: 'Scope Configuration', defaultWidth: 460, defaultHeight: 600, closeFn: () => typeof window.closeIncludedAllowanceModal === 'function' && window.closeIncludedAllowanceModal() },
                 { id: 'ia-financial-panel', headerId: 'ia-financial-header', winId: 'ia-financial-modal', isPanel: true, title: 'Allowance Treatment', defaultWidth: 400, defaultHeight: 420, closeFn: () => typeof window.closeIncludedAllowanceModal === 'function' && window.closeIncludedAllowanceModal() },
                 { id: 'job-notes-modal', winId: 'job-notes-modal', title: 'Job Notes', defaultWidth: 580, defaultHeight: 520, closeFn: () => typeof window.closeJobNotesModal === 'function' && window.closeJobNotesModal() },
-                { id: 'design-profiles-modal', winId: 'design-profiles-modal', panelSelector: '.dp-card', headerSelector: '.dp-head', defaultWidth: 470, defaultHeight: 500, closeFn: () => { const b = document.getElementById('dp-close'); if (b) b.click(); } }
+                { id: 'design-profiles-modal', winId: 'design-profiles-modal', panelSelector: '.dp-card', headerSelector: '.dp-head', defaultWidth: 470, defaultHeight: 500, closeFn: () => { const b = document.getElementById('dp-close'); if (b) b.click(); } },
+                { id: 'new-price-panel', headerId: 'new-price-header', winId: 'new-price-modal', isPanel: true, defaultWidth: 400, defaultHeight: 300, closeFn: () => typeof window.closeNewPriceModal === 'function' && window.closeNewPriceModal() },
+                { id: 'question-info-panel', headerId: 'question-info-header', winId: 'question-info-modal', isPanel: true, defaultWidth: 440, defaultHeight: 280, closeFn: () => typeof window.closeQuestionModal === 'function' && window.closeQuestionModal() },
+                { id: 'permissions-panel', headerId: 'permissions-header', winId: 'permissions-modal', isPanel: true, defaultWidth: 740, defaultHeight: 620, closeFn: () => typeof window.closePermissionsModal === 'function' && window.closePermissionsModal() }
             ];
 
             function syncVisibleRegisteredWindows() {
@@ -29469,7 +30538,7 @@
             const DRAFT_KEY = 'platts_proposal_working_draft_v1';
             const TEST_KEY = 'platts_proposal_test_index_v1';
             const SCHEMA = 1;
-            const APP_VERSION = 'v10.19.00';
+            const APP_VERSION = 'v10.20.00';
             const MAX_BYTES = 768 * 1024;
             const DEBOUNCE_MS = 500, POLL_MS = 2500;
             const st = {
@@ -29779,7 +30848,7 @@
             const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
             const clone = v => JSON.parse(JSON.stringify(v));
             const SNAPSHOT_VERSION = 1;
-            const APP_VERSION = 'v10.19.00';
+            const APP_VERSION = 'v10.20.00';
             const WITHDRAW_DAYS = 20;
             const num = v => { const n = Number(String(v === undefined || v === null ? '' : v).replace(/[^0-9.-]+/g, '')); return isFinite(n) ? n : 0; };
             const norm = v => String(v === undefined || v === null ? '' : v).trim().replace(/\s+/g, ' ').toUpperCase();
@@ -31886,7 +32955,7 @@
                         if (el) el.textContent = st && st.origin ? st.origin.usedMb + ' MB / ' + st.origin.quotaMb + ' MB (' + st.origin.percent + '%)' : 'not reported by this browser';
                     }).catch(() => { /* leave the placeholder */ });
                     return '<div class="text-[10px] font-mono space-y-0.5" data-pb-diagnostics="1">' +
-                        row('Engine', 'v10.19.00 · schema ' + SCHEMA + ' rev ' + REVISION) + row('Editing profile', PROFILE_LABEL[state.editProfile] + ' (screen uses ' + PROFILE_LABEL[currentMode()] + ')') +
+                        row('Engine', 'v10.20.00 · schema ' + SCHEMA + ' rev ' + REVISION) + row('Editing profile', PROFILE_LABEL[state.editProfile] + ' (screen uses ' + PROFILE_LABEL[currentMode()] + ')') +
                         row('Components placed / total', placed.size + ' / ' + COMPONENT_IDS.length) + row('Not placed', unplaced.length ? unplaced.length + ': ' + unplaced.map(id => COMPONENTS[id].label).join(', ') : 'none') +
                         row('Bands', String(lay.bands.length)) + row('Components with an appearance override', styled.length + (styled.length ? ' (' + styled.map(id => COMPONENTS[id].label).join(', ') + ')' : '')) +
                         row('Saved layout, Desktop / Mobile', size(PATH('desktop')) + ' / ' + size(PATH('mobile')) + ' chars') + row('Saved editor appearance', size(EDITOR_PATH) + ' chars') +
@@ -32552,7 +33621,7 @@
             }
 
             window.proposalBar = {
-                version: 'v10.19.00',
+                version: 'v10.20.00',
                 revision: REVISION,
                 injectorComponents: INJECTOR_IDS.slice(),
                 schemaVersion: SCHEMA,
@@ -32629,7 +33698,7 @@
             const FORMAT = 'platts-design-profile';
             const VAULT_FORMAT = 'platts-design-profile-vault';
             const SCHEMA = 1;
-            const APP_VERSION = 'v10.19.00';
+            const APP_VERSION = 'v10.20.00';
             const TARGETS = ['desktop', 'mobile', 'mixed'];
             const TARGET_LABEL = { desktop: 'Desktop', mobile: 'Mobile', mixed: 'Mixed' };
             const LIM = { name: 60, notes: 500, file: 2 * 1024 * 1024, profileBytes: 600 * 1024, profiles: 100, customText: 200, ignoredShown: 12 };
